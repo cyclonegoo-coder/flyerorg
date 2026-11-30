@@ -900,7 +900,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v337 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v338 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -8506,30 +8506,54 @@ function mergeGebiete(keepId){
     l._mergeHandler=async function(){
       if(!mergeKeepId) return;
       const mergeId=gId;
+      // Sicherheitscheck: nie das Keep-Gebiet mit sich selbst mergen
+      if(mergeId===keepId){console.warn('Merge: keepId===mergeId, ignoriert');return;}
       const mergeG=getG(mergeId);
       if(!mergeG||!kmlP[mergeId]||!kmlP[keepId]){toast('⚠️ Polygon nicht gefunden');mergeCancel();return;}
 
       const ok=await appConfirm('🔗 Zusammenführen',
-        `„${mergeG.name}" (${mergeG.stueckzahl||0} St.) in „${keepG.name}" (${keepG.stueckzahl||0} St.) zusammenführen?\n\nPolygone werden verbunden, Stückzahlen addiert.`,
+        `„${mergeG.name}" (${mergeG.stueckzahl||0} St.) wird gelöscht und in „${keepG.name}" (${keepG.stueckzahl||0} St.) eingebunden.\n\n„${keepG.name}" bleibt bestehen, Stückzahlen werden addiert.`,
         'Zusammenführen','Abbrechen');
       if(!ok){mergeCancel();return;}
 
       // Merge durchführen (echte Union ohne Brückenlinien)
-      const merged=mergePolyUnion(kmlP[keepId].slice(),kmlP[mergeId].slice());
+      const coordsKeep=kmlP[keepId].slice();
+      const coordsMerge=kmlP[mergeId].slice();
+      const merged=mergePolyUnion(coordsKeep,coordsMerge);
+
+      // Validierung: Ergebnis muss gültiges Polygon sein
+      if(!merged||merged.length<3){
+        toast('⚠️ Zusammenführung fehlgeschlagen: ungültiges Ergebnis');
+        console.error('Merge result invalid:',merged,'from',coordsKeep.length,'and',coordsMerge.length,'points');
+        mergeCancel();return;
+      }
+      // Prüfe auf NaN-Koordinaten
+      if(merged.some(p=>!Array.isArray(p)||p.length<2||isNaN(p[0])||isNaN(p[1]))){
+        toast('⚠️ Zusammenführung fehlgeschlagen: ungültige Koordinaten');
+        console.error('Merge result has NaN coords');
+        mergeCancel();return;
+      }
+
       const newStueck=(keepG.stueckzahl||0)+(mergeG.stueckzahl||0);
+
+      // ERST Keep-Gebiet updaten, DANN erst das andere löschen
       try{
         const{error}=await sb.from('gebiete').update({
           kml_coords:JSON.stringify(merged),stueckzahl:newStueck,updated_at:new Date()
         }).eq('id',keepId);
         if(error){toast('⚠️ DB-Fehler: '+(error.message||error.code));mergeCancel();return;}
       }catch(e){toast('⚠️ Fehler beim Speichern');mergeCancel();return;}
+
+      // Lokal updaten BEVOR gelöscht wird
+      kmlP[keepId]=merged;
+      keepG.stueckzahl=newStueck;
+
+      // Jetzt erst das Merge-Gebiet löschen
       try{
         await sb.from('anfragen').delete().eq('gebiet_id',mergeId);
         await sb.from('gebiet_status').delete().eq('gebiet_id',mergeId);
         await sb.from('gebiete').delete().eq('id',mergeId);
       }catch(e){console.warn('Delete merged gebiet:',e);}
-      kmlP[keepId]=merged;
-      keepG.stueckzahl=newStueck;
       const idx=reg.gebiete.findIndex(g=>g.id===mergeId);
       if(idx>-1) reg.gebiete.splice(idx,1);
       delete kmlP[mergeId];
@@ -10715,11 +10739,9 @@ function mergePolyUnion(coordsA,coordsB){
     if(union.geometry.type==='Polygon'){
       ring=union.geometry.coordinates[0]; // äußerer Ring
     } else if(union.geometry.type==='MultiPolygon'){
-      // Größten Ring nehmen
-      let maxLen=0;
-      union.geometry.coordinates.forEach(poly=>{
-        if(poly[0].length>maxLen){maxLen=poly[0].length;ring=poly[0];}
-      });
+      // MultiPolygon = Polygone überlappen nicht → Bridge-Merge nutzen
+      console.info('turf.union ergab MultiPolygon (keine Überlappung), nutze Bridge-Merge');
+      return mergePolyBridge([coordsA,coordsB]);
     }
     if(!ring||ring.length<3) throw new Error('invalid result');
     // [lng,lat] → [lat,lng], letzten Punkt entfernen (Schließung)
