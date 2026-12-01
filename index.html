@@ -900,7 +900,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v339 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v341 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -6240,7 +6240,6 @@ function drawPolygons(skipZoom){
       }
       if(msActive){msToggle(g.id);return;}
       if(drawMode||editingGebietId||splitGebietId||addAreaGebietId||mergeKeepId)return;
-      if(_vrPickMode){map.fire('click',{latlng:e.latlng,layerPoint:e.layerPoint,containerPoint:e.containerPoint});return;}
       // Radial menu: screen position from container point + map offset
       const mapRect=map.getContainer().getBoundingClientRect();
       const sx=e.containerPoint.x+mapRect.left;
@@ -8469,7 +8468,7 @@ async function deleteGebiet(id){
 }
 
 // ── Gebiete zusammenführen ──
-let mergeKeepId=null;
+let mergeKeepId=null, mergeSelIds=[];
 
 function mergeGebiete(keepId){
   const keepG=getG(keepId);
@@ -8482,6 +8481,7 @@ function mergeGebiete(keepId){
 
   closeDetail();
   mergeKeepId=keepId;
+  mergeSelIds=[];
   // Neutrale Färbung, Quell-Gebiet hervorheben
   _drawRecolorPolygons();
   if(layers[keepId]) layers[keepId].setStyle({color:'#1565c0',fillColor:'#90caf9',weight:3,dashArray:'6,4'});
@@ -8494,83 +8494,130 @@ function mergeGebiete(keepId){
   Object.values(gvLayers).forEach(l=>{l.setStyle({interactive:false});if(l._path)l._path.style.pointerEvents='none';});
   Object.values(lkLayers).forEach(l=>{if(l._path)l._path.style.pointerEvents='none';});
 
-  // Info-Leiste
-  const info=document.getElementById('drawInfo');
-  info.innerHTML=`<span style="font-size:.82rem">🔗 <strong>${keepG.name}</strong> – Klicke auf das Gebiet, das zusammengeführt werden soll |
-    <a href="#" onclick="mergeCancel();return false" style="color:var(--red)">❌ Abbrechen</a></span>`;
-  info.style.display='block';
+  _mergeUpdateInfo();
 
-  // Klick auf Polygon abfangen
+  // Klick auf Polygon = Auswahl umschalten
   map.getContainer().style.cursor='pointer';
   Object.entries(layers).forEach(([gId,l])=>{
     if(gId===keepId) return;
-    l._mergeHandler=async function(){
+    l._mergeHandler=function(){
       if(!mergeKeepId) return;
-      const mergeId=gId;
-      // Sicherheitscheck: nie das Keep-Gebiet mit sich selbst mergen
-      if(mergeId===keepId){console.warn('Merge: keepId===mergeId, ignoriert');return;}
-      const mergeG=getG(mergeId);
-      if(!mergeG||!kmlP[mergeId]||!kmlP[keepId]){toast('⚠️ Polygon nicht gefunden');mergeCancel();return;}
-
-      const ok=await appConfirm('🔗 Zusammenführen',
-        `„${mergeG.name}" (${mergeG.stueckzahl||0} St.) wird gelöscht und in „${keepG.name}" (${keepG.stueckzahl||0} St.) eingebunden.\n\n„${keepG.name}" bleibt bestehen, Stückzahlen werden addiert.`,
-        'Zusammenführen','Abbrechen');
-      if(!ok){mergeCancel();return;}
-
-      // Merge durchführen (echte Union ohne Brückenlinien)
-      const coordsKeep=kmlP[keepId].slice();
-      const coordsMerge=kmlP[mergeId].slice();
-      const merged=mergePolyUnion(coordsKeep,coordsMerge);
-
-      // Validierung: Ergebnis muss gültiges Polygon sein
-      if(!merged||merged.length<3){
-        toast('⚠️ Zusammenführung fehlgeschlagen: ungültiges Ergebnis');
-        console.error('Merge result invalid:',merged,'from',coordsKeep.length,'and',coordsMerge.length,'points');
-        mergeCancel();return;
-      }
-      // Prüfe auf NaN-Koordinaten
-      if(merged.some(p=>!Array.isArray(p)||p.length<2||isNaN(p[0])||isNaN(p[1]))){
-        toast('⚠️ Zusammenführung fehlgeschlagen: ungültige Koordinaten');
-        console.error('Merge result has NaN coords');
-        mergeCancel();return;
-      }
-
-      const newStueck=(keepG.stueckzahl||0)+(mergeG.stueckzahl||0);
-
-      // ERST Keep-Gebiet updaten, DANN erst das andere löschen
-      try{
-        const{error}=await sb.from('gebiete').update({
-          kml_coords:JSON.stringify(merged),stueckzahl:newStueck,updated_at:new Date()
-        }).eq('id',keepId);
-        if(error){toast('⚠️ DB-Fehler: '+(error.message||error.code));mergeCancel();return;}
-      }catch(e){toast('⚠️ Fehler beim Speichern');mergeCancel();return;}
-
-      // Lokal updaten BEVOR gelöscht wird
-      kmlP[keepId]=merged;
-      keepG.stueckzahl=newStueck;
-
-      // Jetzt erst das Merge-Gebiet löschen
-      try{
-        await sb.from('anfragen').delete().eq('gebiet_id',mergeId);
-        await sb.from('gebiet_status').delete().eq('gebiet_id',mergeId);
-        await sb.from('gebiete').delete().eq('id',mergeId);
-      }catch(e){console.warn('Delete merged gebiet:',e);}
-      const idx=reg.gebiete.findIndex(g=>g.id===mergeId);
-      if(idx>-1) reg.gebiete.splice(idx,1);
-      delete kmlP[mergeId];
-
-      mergeCancel();
-      drawPolygons(true);
-      renderBreadcrumb();renderList();renderStats();
-      logAction('gebiet',`Gebiete zusammengeführt: ${keepG.name} + ${mergeG.name}`,keepId,keepG.name);
-      toast(`✅ „${mergeG.name}" in „${keepG.name}" zusammengeführt`);
+      if(gId===mergeKeepId) return;
+      if(!kmlP[gId]||kmlP[gId].length<3){toast('⚠️ Gebiet hat kein Polygon');return;}
+      const i=mergeSelIds.indexOf(gId);
+      if(i>-1) mergeSelIds.splice(i,1); else mergeSelIds.push(gId);
+      _mergeUpdateStyles();
+      _mergeUpdateInfo();
     };
     l.on('click',l._mergeHandler);
   });
 }
 
+function _mergeUpdateStyles(){
+  if(!mergeKeepId) return;
+  const keepG=getG(mergeKeepId);
+  const reg=regionen[keepG?.region_id];
+  if(!reg) return;
+  reg.gebiete.forEach(g=>{
+    if(g.id===mergeKeepId||!layers[g.id]) return;
+    if(!kmlP[g.id]||kmlP[g.id].length<3) return;
+    if(mergeSelIds.includes(g.id)){
+      layers[g.id].setStyle({fillColor:'#ff9800',color:'#e65100',fillOpacity:.6,weight:3,dashArray:null});
+    } else {
+      layers[g.id].setStyle({fillColor:'#c8e6c9',color:'#388e3c',fillOpacity:.4,weight:2,dashArray:null});
+    }
+  });
+}
+
+function _mergeUpdateInfo(){
+  const info=document.getElementById('drawInfo');
+  if(!info||!mergeKeepId) return;
+  const keepG=getG(mergeKeepId);
+  const n=mergeSelIds.length;
+  const names=mergeSelIds.map(id=>getG(id)?.name||'?').join(', ');
+  const sumStueck=mergeSelIds.reduce((s,id)=>s+(getG(id)?.stueckzahl||0),0)+(keepG?.stueckzahl||0);
+  if(n===0){
+    info.innerHTML=`<span style="font-size:.82rem">🔗 <strong>${keepG?.name||''}</strong> – Tippe die Gebiete an, die eingebunden werden sollen (mehrere möglich) |
+      <a href="#" onclick="mergeCancel();return false" style="color:var(--red)">❌ Abbrechen</a></span>`;
+  } else {
+    info.innerHTML=`<span style="font-size:.82rem">🔗 <strong>${keepG?.name||''}</strong> ← <strong>${n}</strong> Gebiet${n>1?'e':''}: ${names}
+      <span style="color:var(--text3)">(→ ${sumStueck} St.)</span>
+      <a href="#" onclick="mergeExecute();return false" style="color:var(--green);font-weight:700;margin-left:8px">✅ Zusammenführen</a> |
+      <a href="#" onclick="mergeCancel();return false" style="color:var(--red)">❌ Abbrechen</a></span>`;
+  }
+  info.style.display='block';
+}
+
+async function mergeExecute(){
+  if(!mergeKeepId||mergeSelIds.length===0){toast('ℹ️ Keine Gebiete ausgewählt');return;}
+  const keepId=mergeKeepId;
+  const ids=mergeSelIds.slice();
+  const keepG=getG(keepId);
+  const reg=regionen[keepG?.region_id];
+  if(!keepG||!reg||!kmlP[keepId]){toast('⚠️ Gebiet nicht gefunden');mergeCancel();return;}
+
+  const mergeGs=ids.map(id=>getG(id)).filter(Boolean);
+  if(mergeGs.length===0){toast('⚠️ Gebiete nicht gefunden');mergeCancel();return;}
+  const names=mergeGs.map(g=>g.name).join('", „');
+  const addStueck=mergeGs.reduce((s,g)=>s+(g.stueckzahl||0),0);
+
+  const ok=await appConfirm('🔗 Zusammenführen',
+    `„${names}" ${mergeGs.length>1?'werden':'wird'} gelöscht und in „${keepG.name}" eingebunden.\n\n` +
+    `„${keepG.name}" bleibt bestehen. Neue Stückzahl: ${(keepG.stueckzahl||0)+addStueck}`,
+    'Zusammenführen','Abbrechen');
+  if(!ok) return;
+
+  // Union aller Polygone auf einmal
+  const allCoords=[kmlP[keepId].slice(),...ids.map(id=>kmlP[id]?.slice()).filter(Boolean)];
+  const merged=mergePolyUnionMulti(allCoords);
+
+  if(!merged||merged.length<3){
+    toast('⚠️ Zusammenführung fehlgeschlagen: ungültiges Ergebnis');
+    console.error('Merge result invalid:',merged,'from',allCoords.map(c=>c.length));
+    mergeCancel();return;
+  }
+  if(merged.some(p=>!Array.isArray(p)||p.length<2||isNaN(p[0])||isNaN(p[1]))){
+    toast('⚠️ Zusammenführung fehlgeschlagen: ungültige Koordinaten');
+    console.error('Merge result has NaN coords');
+    mergeCancel();return;
+  }
+
+  const newStueck=(keepG.stueckzahl||0)+addStueck;
+
+  // ERST Keep-Gebiet updaten
+  try{
+    const{error}=await sb.from('gebiete').update({
+      kml_coords:JSON.stringify(merged),stueckzahl:newStueck,updated_at:new Date()
+    }).eq('id',keepId);
+    if(error){toast('⚠️ DB-Fehler: '+(error.message||error.code));mergeCancel();return;}
+  }catch(e){toast('⚠️ Fehler beim Speichern');mergeCancel();return;}
+
+  // Lokal updaten BEVOR gelöscht wird
+  kmlP[keepId]=merged;
+  keepG.stueckzahl=newStueck;
+
+  // Jetzt die eingebundenen Gebiete löschen
+  for(const id of ids){
+    try{
+      await sb.from('anfragen').delete().eq('gebiet_id',id);
+      await sb.from('gebiet_status').delete().eq('gebiet_id',id);
+      await sb.from('gebiete').delete().eq('id',id);
+    }catch(e){console.warn('Delete merged gebiet',id,e);}
+    const idx=reg.gebiete.findIndex(g=>g.id===id);
+    if(idx>-1) reg.gebiete.splice(idx,1);
+    delete kmlP[id];
+  }
+
+  mergeCancel();
+  drawPolygons(true);
+  renderBreadcrumb();renderList();renderStats();
+  logAction('gebiet',`${mergeGs.length} Gebiet(e) zusammengeführt in ${keepG.name}: ${names}`,keepId,keepG.name);
+  toast(`✅ ${mergeGs.length} Gebiet${mergeGs.length>1?'e':''} in „${keepG.name}" zusammengeführt`);
+}
+
 function mergeCancel(){
   mergeKeepId=null;
+  mergeSelIds=[];
   map.getContainer().style.cursor='';
   document.getElementById('drawInfo').style.display='none';
   document.getElementById('drawInfo').innerHTML='';
@@ -8998,7 +9045,6 @@ function showRadialMenu(gebietId,screenX,screenY){
   if(canAdmin) items.push({icon:'📦',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}});
   if(canAdmin) items.push({icon:'👤',label:'Verteiler',fn:()=>{closeRadialMenu();rmQuickVerteiler(gebietId);}});
   items.push({icon:'📄',label:'PDF',fn:()=>{closeRadialMenu();exportGebietPDF(gebietId);}});
-  if(hasP) items.push({icon:'🚶',label:'Route',fn:()=>{closeRadialMenu();startVerteilRoute(gebietId);}});
   if(canAdmin) items.push({icon:'✏️',label:'Name',fn:()=>{closeRadialMenu();popupRenameGebiet(gebietId);}});
   if(canEdit||canAdmin) items.push({icon:'📐',label:'Geo',fn:()=>rmShowGeoSub(gebietId,wrap,ctr)});
   if(canAdmin) items.push({icon:'🗑️',label:'Löschen',fn:()=>{closeRadialMenu();deleteGebiet(gebietId);},danger:true});
@@ -9077,7 +9123,6 @@ function rmShowMain(gebietId){
   if(canAdmin) items.push({icon:'📦',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}});
   if(canAdmin) items.push({icon:'👤',label:'Verteiler',fn:()=>{closeRadialMenu();rmQuickVerteiler(gebietId);}});
   items.push({icon:'📄',label:'PDF',fn:()=>{closeRadialMenu();exportGebietPDF(gebietId);}});
-  if(!!kmlP[gebietId]) items.push({icon:'🚶',label:'Route',fn:()=>{closeRadialMenu();startVerteilRoute(gebietId);}});
   if(canAdmin) items.push({icon:'✏️',label:'Name',fn:()=>{closeRadialMenu();popupRenameGebiet(gebietId);}});
   if(canEdit||canAdmin) items.push({icon:'📐',label:'Geo',fn:()=>rmShowGeoSub(gebietId,wrap,ctr)});
   if(canAdmin) items.push({icon:'🗑️',label:'Löschen',fn:()=>{closeRadialMenu();deleteGebiet(gebietId);},danger:true});
@@ -9103,243 +9148,6 @@ async function popupRenameGebiet(id){
   await hTreeRenameGebiet(id,input);
   // Popup aktualisieren
   if(layers[id]){map.closePopup();drawPolygons(true);}
-}
-
-// ── Verteilroute (optimale Fußroute durch Gebiet) ──
-let _vrLine=null, _vrMarkers=[], _vrStartMarker=null, _vrPickMode=false, _vrGebietId=null;
-
-function startVerteilRoute(gebietId){
-  endVerteilRoute(true);
-  _vrGebietId=gebietId;
-  const g=getG(gebietId);if(!g)return;
-  const coords=kmlP[gebietId];if(!coords||coords.length<3){toast('⚠️ Kein Polygon vorhanden');return;}
-  // Startpunkt-Auswahl anbieten
-  appChoice('🚶 Verteilroute','Wo startest du?',[
-    {label:'📍 Mein Standort (GPS)',value:'gps'},
-    {label:'🗺️ Punkt auf Karte wählen',value:'map'}
-  ]).then(async choice=>{
-    if(!choice)return;
-    if(choice==='gps'){
-      toast('📡 Standort wird ermittelt…');
-      try{
-        const pos=await new Promise((ok,fail)=>{
-          if(!navigator.geolocation){fail(new Error('no geo'));return;}
-          navigator.geolocation.getCurrentPosition(p=>ok(p),e=>fail(e),{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
-        });
-        _vrCalcRoute(gebietId,pos.coords.latitude,pos.coords.longitude);
-      }catch(e){
-        toast('⚠️ Standort nicht verfügbar — wähle einen Punkt auf der Karte');
-        _vrEnterPickMode(gebietId);
-      }
-    } else {
-      _vrEnterPickMode(gebietId);
-    }
-  });
-}
-
-function _vrEnterPickMode(gebietId){
-  _vrPickMode=true;_vrGebietId=gebietId;
-  let banner=document.getElementById('vrPickBanner');
-  if(!banner){
-    banner=document.createElement('div');banner.id='vrPickBanner';
-    banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:1200;background:#007aff;color:#fff;text-align:center;padding:10px 12px;font-size:.82rem;font-weight:600';
-    document.body.appendChild(banner);
-  }
-  banner.innerHTML='🚶 Tippe auf deinen Startpunkt <button onclick="_vrCancelPick()" style="background:rgba(255,255,255,.25);border:none;color:#fff;padding:4px 10px;border-radius:8px;font-size:.72rem;cursor:pointer;margin-left:6px">Abbrechen</button>';
-  banner.style.display='block';
-  map.once('click',e=>{
-    if(!_vrPickMode)return;
-    _vrPickMode=false;
-    banner.style.display='none';
-    _vrCalcRoute(gebietId,e.latlng.lat,e.latlng.lng);
-  });
-}
-function _vrCancelPick(){
-  _vrPickMode=false;
-  const b=document.getElementById('vrPickBanner');if(b)b.style.display='none';
-  map.off('click');
-}
-
-async function _vrCalcRoute(gebietId,startLat,startLng){
-  const coords=kmlP[gebietId];if(!coords)return;
-  const g=getG(gebietId);
-  try{
-  toast('🔄 Straßen werden geladen…');
-
-  // 1. Bounding Box
-  let minLat=Infinity,maxLat=-Infinity,minLng=Infinity,maxLng=-Infinity;
-  coords.forEach(c=>{if(c[0]<minLat)minLat=c[0];if(c[0]>maxLat)maxLat=c[0];if(c[1]<minLng)minLng=c[1];if(c[1]>maxLng)maxLng=c[1];});
-  const bbox=`${minLat},${minLng},${maxLat},${maxLng}`;
-
-  // 2. Overpass: Straßen im Gebiet (out center = schnell, nur Mittelpunkt)
-  const hwyTypes='residential|living_street|pedestrian|unclassified|tertiary|secondary';
-  const query=`[out:json][timeout:25];way["highway"~"^(${hwyTypes})$"]["name"](${bbox});out center;`;
-  let data;
-  try{
-    data=await overpassFetch(query);
-  }catch(e){
-    toast('⚠️ Straßen konnten nicht geladen werden: '+e.message);return;
-  }
-
-  // 3. Straßen filtern: Mittelpunkt muss im Polygon liegen
-  const streets=[];
-  (data.elements||[]).forEach(el=>{
-    const lat=el.center?.lat;const lng=el.center?.lon;
-    if(!lat||!lng)return;
-    if(!pointInPolygon(lat,lng,coords))return;
-    const name=el.tags?.name||'Unbenannte Straße';
-    streets.push({name,lat,lng,nodeCount:1});
-  });
-
-  if(streets.length===0){
-    toast('⚠️ Keine Straßen im Gebiet gefunden');return;
-  }
-
-  // 4. Deduplizieren: gleicher Straßenname → einen Wegpunkt zusammenfassen
-  const byName={};
-  streets.forEach(s=>{
-    const key=s.name==='Unbenannte Straße'?`_anon_${s.lat.toFixed(5)}_${s.lng.toFixed(5)}`:s.name;
-    if(!byName[key]){byName[key]={name:s.name,lats:[],lngs:[],total:0};}
-    byName[key].lats.push(s.lat);
-    byName[key].lngs.push(s.lng);
-    byName[key].total+=s.nodeCount;
-  });
-  let waypoints=Object.values(byName).map(s=>({
-    name:s.name,
-    lat:s.lats.reduce((a,b)=>a+b,0)/s.lats.length,
-    lng:s.lngs.reduce((a,b)=>a+b,0)/s.lngs.length
-  }));
-
-  // Max 80 Waypoints (OSRM-Limit ~100, Startpunkt braucht auch einen Slot)
-  if(waypoints.length>80){
-    waypoints.sort((a,b)=>(byName[b.name]?.total||0)-(byName[a.name]?.total||0));
-    waypoints=waypoints.slice(0,80);
-  }
-
-  toast(`🔄 Route wird berechnet (${waypoints.length} Straßen)…`);
-
-  // 5. Nearest-Neighbor-Sortierung (immer zur nächsten Straße → intuitive Laufreihenfolge)
-  let orderedWaypoints=_vrNearestNeighbor(startLat,startLng,waypoints);
-
-  // OSRM Route nur für die Linie auf der Karte (nicht für die Reihenfolge)
-  let routeGeom=null, routeDist=0, routeTime=0;
-  const routePts=[{lat:startLat,lng:startLng},...orderedWaypoints,{lat:startLat,lng:startLng}];
-  const routeCoords=routePts.map(p=>`${p.lng},${p.lat}`).join(';');
-  for(const profile of ['foot','driving']){
-    try{
-      const rResp=await fetch(`https://router.project-osrm.org/route/v1/${profile}/${routeCoords}?overview=full&geometries=geojson`);
-      const rData=await rResp.json();
-      if(rData.code==='Ok'&&rData.routes?.length>0){
-        routeGeom=rData.routes[0].geometry;
-        routeDist=rData.routes[0].distance;
-        routeTime=rData.routes[0].duration;
-        if(profile==='driving'){routeTime*=4;routeDist*=1.15;}
-        break;
-      }
-    }catch(e){console.warn(`OSRM route ${profile} failed:`,e.message);}
-  }
-  // Fallback: Luftlinien-Distanz schätzen
-  if(!routeGeom){
-    let totalDist=0;
-    for(let i=0;i<routePts.length-1;i++){
-      const a=routePts[i],b=routePts[i+1];
-      totalDist+=Math.sqrt(Math.pow((a.lat-b.lat)*111320,2)+Math.pow((a.lng-b.lng)*111320*Math.cos(a.lat*Math.PI/180),2));
-    }
-    routeDist=totalDist*1.3; // Umwegfaktor
-    routeTime=routeDist/1.2; // ~4.3 km/h Gehgeschwindigkeit
-  }
-
-  // 6. Auf Karte zeichnen
-  endVerteilRoute(true);
-  _vrGebietId=gebietId;
-
-  // Start-Marker
-  _vrStartMarker=L.marker([startLat,startLng],{
-    icon:L.divIcon({className:'',html:'<div style="background:#007aff;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)">🏠</div>',iconSize:[30,30],iconAnchor:[15,15]}),
-    zIndexOffset:2000
-  }).addTo(map);
-
-  // Nummern-Marker für jede Straße
-  orderedWaypoints.forEach((wp,i)=>{
-    const m=L.marker([wp.lat,wp.lng],{
-      icon:L.divIcon({className:'',html:`<div style="background:#ff9500;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]}),
-      zIndexOffset:1500
-    }).addTo(map).bindTooltip(wp.name,{permanent:false,direction:'top',offset:[0,-14]});
-    _vrMarkers.push(m);
-  });
-
-  // Route-Linie
-  if(routeGeom){
-    _vrLine=L.geoJSON(routeGeom,{style:{color:'#007aff',weight:4,opacity:.75,dashArray:'8 6'}}).addTo(map);
-    map.fitBounds(_vrLine.getBounds(),{padding:[60,60]});
-  } else {
-    // Ohne Route-Geometrie: wenigstens auf Marker zoomen
-    if(orderedWaypoints.length>0){
-      const bounds=L.latLngBounds(orderedWaypoints.map(w=>[w.lat,w.lng]));
-      bounds.extend([startLat,startLng]);
-      map.fitBounds(bounds,{padding:[60,60]});
-    }
-  }
-
-  // 7. Info-Panel anzeigen
-  _vrShowPanel(g,orderedWaypoints,routeDist,routeTime);
-
-  }catch(err){
-    console.error('Verteilroute Fehler:',err);
-    toast('⚠️ Fehler bei Routenberechnung: '+err.message);
-  }
-}
-
-function _vrNearestNeighbor(sLat,sLng,pts){
-  const result=[];const remaining=[...pts];
-  let cur={lat:sLat,lng:sLng};
-  while(remaining.length>0){
-    let best=0,bestD=Infinity;
-    remaining.forEach((p,i)=>{const d=Math.pow(p.lat-cur.lat,2)+Math.pow(p.lng-cur.lng,2);if(d<bestD){bestD=d;best=i;}});
-    cur=remaining.splice(best,1)[0];
-    result.push(cur);
-  }
-  return result;
-}
-
-function _vrShowPanel(g,waypoints,dist,time){
-  let panel=document.getElementById('vrPanel');
-  if(!panel){
-    panel=document.createElement('div');panel.id='vrPanel';
-    panel.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:1100;background:var(--surface);border-top:1px solid var(--sep);box-shadow:0 -4px 20px rgba(0,0,0,.12);max-height:50vh;overflow-y:auto;padding:0;font-family:inherit';
-    document.body.appendChild(panel);
-  }
-  const distKm=(dist/1000).toFixed(1);
-  const timeMin=Math.round(time/60);
-  const timeStr=timeMin>=60?`${Math.floor(timeMin/60)}h ${timeMin%60}min`:`${timeMin} min`;
-
-  let streetList=waypoints.map((wp,i)=>
-    `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--sep)">
-      <div style="background:#ff9500;color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;flex-shrink:0">${i+1}</div>
-      <span style="font-size:.78rem;color:var(--text)">${wp.name}</span>
-    </div>`
-  ).join('');
-
-  panel.innerHTML=`
-    <div style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sep)">
-      <div>
-        <div style="font-size:.72rem;font-weight:600;color:var(--text3)">🚶 VERTEILROUTE — ${g?.name||'Gebiet'}</div>
-        <div style="font-size:.85rem;font-weight:700;color:var(--text);margin-top:2px">${distKm} km · ca. ${timeStr} · ${waypoints.length} Straßen</div>
-      </div>
-      <button onclick="endVerteilRoute()" style="background:none;border:none;font-size:1rem;cursor:pointer;color:var(--text3);padding:4px 8px">✕</button>
-    </div>
-    <div style="padding:8px 16px 16px">${streetList}</div>
-  `;
-  panel.style.display='block';
-}
-
-function endVerteilRoute(silent){
-  if(_vrLine){map.removeLayer(_vrLine);_vrLine=null;}
-  if(_vrStartMarker){map.removeLayer(_vrStartMarker);_vrStartMarker=null;}
-  _vrMarkers.forEach(m=>map.removeLayer(m));_vrMarkers=[];
-  _vrGebietId=null;
-  const panel=document.getElementById('vrPanel');if(panel)panel.style.display='none';
-  if(!silent)toast('Verteilroute beendet');
 }
 
 async function hTreeRenameGebiet(id,newName){
@@ -10957,6 +10765,48 @@ async function overpassFetch(query,{method='POST',maxRetries=6,statusCb}={}){
 function polyArea(c){let a=0;for(let i=0;i<c.length;i++){const j=(i+1)%c.length;a+=c[i][0]*c[j][1]-c[j][0]*c[i][1];}return Math.abs(a/2);}
 function r25(n){return Math.ceil(n/25)*25;} // Aufrunden auf 25er-Schritte (0,25,50,75,100…)
 
+function mergePolyUnionMulti(coordsList){
+  // Union beliebig vieler Polygone. Überlappende werden echt vereinigt,
+  // nicht-angrenzende Teile werden per Brücke verbunden.
+  const valid=(coordsList||[]).filter(c=>c&&c.length>=3);
+  if(valid.length===0) return [];
+  if(valid.length===1) return valid[0].slice();
+  try{
+    if(typeof turf==='undefined') throw new Error('turf not loaded');
+    const toTurf=c=>{
+      const ring=c.map(p=>[p[1],p[0]]);
+      if(ring.length>0&&(ring[0][0]!==ring[ring.length-1][0]||ring[0][1]!==ring[ring.length-1][1])){
+        ring.push([...ring[0]]);
+      }
+      return turf.polygon([ring]);
+    };
+    const fromRing=ring=>{
+      const r=ring.map(p=>[p[1],p[0]]);
+      if(r.length>1&&r[0][0]===r[r.length-1][0]&&r[0][1]===r[r.length-1][1]) r.pop();
+      return r;
+    };
+    const union=turf.union(turf.featureCollection(valid.map(toTurf)));
+    if(!union) throw new Error('union returned null');
+    if(union.geometry.type==='Polygon'){
+      const result=fromRing(union.geometry.coordinates[0]);
+      if(result.length<3) throw new Error('invalid result');
+      return result;
+    }
+    if(union.geometry.type==='MultiPolygon'){
+      // Teile die sich berührten sind schon vereinigt — Rest per Brücke verbinden
+      const parts=union.geometry.coordinates.map(poly=>fromRing(poly[0])).filter(p=>p.length>=3);
+      if(parts.length===0) throw new Error('no valid parts');
+      if(parts.length===1) return parts[0];
+      console.info(`turf.union: ${parts.length} getrennte Teile → Bridge-Merge`);
+      return mergePolyBridge(parts);
+    }
+    throw new Error('unexpected geometry '+union.geometry.type);
+  }catch(e){
+    console.warn('turf multi-union fehlgeschlagen, Fallback auf Bridge-Merge:',e.message);
+    return mergePolyBridge(valid.map(c=>c.slice()));
+  }
+}
+
 function mergePolyUnion(coordsA,coordsB){
   // Echte Polygon-Vereinigung mit Turf.js (entfernt gemeinsame Kanten)
   try{
@@ -11692,11 +11542,6 @@ const appTours = {
       {
         title: 'Das Kreismenü',
         text: 'Wenn du ein Gebiet antippst, öffnet sich ein Kreismenü. Dort kannst du direkt die Auflage ändern, einen Verteiler zuweisen, das Gebiet-PDF öffnen oder über „Details" die ausführliche Ansicht öffnen.',
-        target: null
-      },
-      {
-        title: 'Verteilroute',
-        text: 'Über „Route" 🚶 im Kreismenü kannst du dir eine optimale Fußroute durch alle Straßen im Gebiet berechnen lassen — mit Startpunkt-Wahl und Kilometer-Anzeige.',
         target: null
       },
       {
