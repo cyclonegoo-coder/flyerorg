@@ -9163,6 +9163,7 @@ function _vrCancelPick(){
 async function _vrCalcRoute(gebietId,startLat,startLng){
   const coords=kmlP[gebietId];if(!coords)return;
   const g=getG(gebietId);
+  try{
   toast('🔄 Straßen werden geladen…');
 
   // 1. Bounding Box
@@ -9170,9 +9171,9 @@ async function _vrCalcRoute(gebietId,startLat,startLng){
   coords.forEach(c=>{if(c[0]<minLat)minLat=c[0];if(c[0]>maxLat)maxLat=c[0];if(c[1]<minLng)minLng=c[1];if(c[1]>maxLng)maxLng=c[1];});
   const bbox=`${minLat},${minLng},${maxLat},${maxLng}`;
 
-  // 2. Overpass: Straßen mit Gehweg/Wohnstraßen im Gebiet
-  const hwyTypes='residential|living_street|pedestrian|unclassified|tertiary|secondary|service|footway|path|track';
-  const query=`[out:json][timeout:30];way["highway"~"^(${hwyTypes})$"](${bbox});out geom;`;
+  // 2. Overpass: Straßen im Gebiet (out center = schnell, nur Mittelpunkt)
+  const hwyTypes='residential|living_street|pedestrian|unclassified|tertiary|secondary';
+  const query=`[out:json][timeout:25];way["highway"~"^(${hwyTypes})$"]["name"](${bbox});out center;`;
   let data;
   try{
     data=await overpassFetch(query);
@@ -9180,18 +9181,14 @@ async function _vrCalcRoute(gebietId,startLat,startLng){
     toast('⚠️ Straßen konnten nicht geladen werden: '+e.message);return;
   }
 
-  // 3. Straßensegmente filtern: nur Nodes die im Polygon liegen
+  // 3. Straßen filtern: Mittelpunkt muss im Polygon liegen
   const streets=[];
   (data.elements||[]).forEach(el=>{
-    if(!el.geometry||el.geometry.length<2)return;
-    // Mittelpunkt des Segments berechnen, prüfen ob im Polygon
-    const nodesInPoly=el.geometry.filter(n=>pointInPolygon(n.lat,n.lon,coords));
-    if(nodesInPoly.length===0)return;
-    // Mittelpunkt der im Polygon liegenden Nodes
-    const midLat=nodesInPoly.reduce((s,n)=>s+n.lat,0)/nodesInPoly.length;
-    const midLng=nodesInPoly.reduce((s,n)=>s+n.lon,0)/nodesInPoly.length;
+    const lat=el.center?.lat;const lng=el.center?.lon;
+    if(!lat||!lng)return;
+    if(!pointInPolygon(lat,lng,coords))return;
     const name=el.tags?.name||'Unbenannte Straße';
-    streets.push({name,lat:midLat,lng:midLng,nodeCount:nodesInPoly.length});
+    streets.push({name,lat,lng,nodeCount:1});
   });
 
   if(streets.length===0){
@@ -9201,10 +9198,11 @@ async function _vrCalcRoute(gebietId,startLat,startLng){
   // 4. Deduplizieren: gleicher Straßenname → einen Wegpunkt zusammenfassen
   const byName={};
   streets.forEach(s=>{
-    if(!byName[s.name]){byName[s.name]={name:s.name,lats:[],lngs:[],total:0};}
-    byName[s.name].lats.push(s.lat);
-    byName[s.name].lngs.push(s.lng);
-    byName[s.name].total+=s.nodeCount;
+    const key=s.name==='Unbenannte Straße'?`_anon_${s.lat.toFixed(5)}_${s.lng.toFixed(5)}`:s.name;
+    if(!byName[key]){byName[key]={name:s.name,lats:[],lngs:[],total:0};}
+    byName[key].lats.push(s.lat);
+    byName[key].lngs.push(s.lng);
+    byName[key].total+=s.nodeCount;
   });
   let waypoints=Object.values(byName).map(s=>({
     name:s.name,
@@ -9214,54 +9212,41 @@ async function _vrCalcRoute(gebietId,startLat,startLng){
 
   // Max 80 Waypoints (OSRM-Limit ~100, Startpunkt braucht auch einen Slot)
   if(waypoints.length>80){
-    // Nur die Straßen mit den meisten Nodes behalten
     waypoints.sort((a,b)=>(byName[b.name]?.total||0)-(byName[a.name]?.total||0));
     waypoints=waypoints.slice(0,80);
   }
 
   toast(`🔄 Route wird berechnet (${waypoints.length} Straßen)…`);
 
-  // 5. OSRM Trip: Start + Waypoints, Fußgänger-Profil
-  const allPts=[{lat:startLat,lng:startLng,name:'Start'},...waypoints];
-  const osrmCoords=allPts.map(p=>`${p.lng},${p.lat}`).join(';');
+  // 5. Nearest-Neighbor-Sortierung (immer zur nächsten Straße → intuitive Laufreihenfolge)
+  let orderedWaypoints=_vrNearestNeighbor(startLat,startLng,waypoints);
 
-  let routeGeom=null, routeDist=0, routeTime=0, orderedWaypoints=waypoints;
-
-  try{
-    const tripUrl=`https://router.project-osrm.org/trip/v1/foot/${osrmCoords}?source=first&roundtrip=true&overview=full&geometries=geojson&steps=false`;
-    const resp=await fetch(tripUrl);
-    const tripData=await resp.json();
-
-    if(tripData.code==='Ok'&&tripData.trips?.length>0){
-      const trip=tripData.trips[0];
-      routeGeom=trip.geometry;
-      routeDist=trip.distance;
-      routeTime=trip.duration;
-
-      // Waypoints in optimierter Reihenfolge sortieren
-      if(tripData.waypoints&&tripData.waypoints.length>1){
-        const wpOrder=tripData.waypoints.slice(1).map((wp,i)=>({idx:i,order:wp.waypoint_index}));
-        wpOrder.sort((a,b)=>a.order-b.order);
-        orderedWaypoints=wpOrder.map(w=>waypoints[w.idx]);
-      }
-    } else {
-      throw new Error(tripData.code||'trip failed');
-    }
-  }catch(e){
-    console.warn('OSRM trip failed, fallback to route:',e);
-    // Fallback: einfache Route in Nearest-Neighbor-Reihenfolge
-    orderedWaypoints=_vrNearestNeighbor(startLat,startLng,waypoints);
-    const fallbackPts=[{lat:startLat,lng:startLng},...orderedWaypoints,{lat:startLat,lng:startLng}];
-    const fbCoords=fallbackPts.map(p=>`${p.lng},${p.lat}`).join(';');
+  // OSRM Route nur für die Linie auf der Karte (nicht für die Reihenfolge)
+  let routeGeom=null, routeDist=0, routeTime=0;
+  const routePts=[{lat:startLat,lng:startLng},...orderedWaypoints,{lat:startLat,lng:startLng}];
+  const routeCoords=routePts.map(p=>`${p.lng},${p.lat}`).join(';');
+  for(const profile of ['foot','driving']){
     try{
-      const rResp=await fetch(`https://router.project-osrm.org/route/v1/foot/${fbCoords}?overview=full&geometries=geojson`);
+      const rResp=await fetch(`https://router.project-osrm.org/route/v1/${profile}/${routeCoords}?overview=full&geometries=geojson`);
       const rData=await rResp.json();
       if(rData.code==='Ok'&&rData.routes?.length>0){
         routeGeom=rData.routes[0].geometry;
         routeDist=rData.routes[0].distance;
         routeTime=rData.routes[0].duration;
+        if(profile==='driving'){routeTime*=4;routeDist*=1.15;}
+        break;
       }
-    }catch(e2){console.warn('OSRM route fallback failed:',e2);}
+    }catch(e){console.warn(`OSRM route ${profile} failed:`,e.message);}
+  }
+  // Fallback: Luftlinien-Distanz schätzen
+  if(!routeGeom){
+    let totalDist=0;
+    for(let i=0;i<routePts.length-1;i++){
+      const a=routePts[i],b=routePts[i+1];
+      totalDist+=Math.sqrt(Math.pow((a.lat-b.lat)*111320,2)+Math.pow((a.lng-b.lng)*111320*Math.cos(a.lat*Math.PI/180),2));
+    }
+    routeDist=totalDist*1.3; // Umwegfaktor
+    routeTime=routeDist/1.2; // ~4.3 km/h Gehgeschwindigkeit
   }
 
   // 6. Auf Karte zeichnen
@@ -9287,10 +9272,22 @@ async function _vrCalcRoute(gebietId,startLat,startLng){
   if(routeGeom){
     _vrLine=L.geoJSON(routeGeom,{style:{color:'#007aff',weight:4,opacity:.75,dashArray:'8 6'}}).addTo(map);
     map.fitBounds(_vrLine.getBounds(),{padding:[60,60]});
+  } else {
+    // Ohne Route-Geometrie: wenigstens auf Marker zoomen
+    if(orderedWaypoints.length>0){
+      const bounds=L.latLngBounds(orderedWaypoints.map(w=>[w.lat,w.lng]));
+      bounds.extend([startLat,startLng]);
+      map.fitBounds(bounds,{padding:[60,60]});
+    }
   }
 
   // 7. Info-Panel anzeigen
   _vrShowPanel(g,orderedWaypoints,routeDist,routeTime);
+
+  }catch(err){
+    console.error('Verteilroute Fehler:',err);
+    toast('⚠️ Fehler bei Routenberechnung: '+err.message);
+  }
 }
 
 function _vrNearestNeighbor(sLat,sLng,pts){
