@@ -6240,6 +6240,7 @@ function drawPolygons(skipZoom){
       }
       if(msActive){msToggle(g.id);return;}
       if(drawMode||editingGebietId||splitGebietId||addAreaGebietId||mergeKeepId)return;
+      if(_vrPickMode){map.fire('click',{latlng:e.latlng,layerPoint:e.layerPoint,containerPoint:e.containerPoint});return;}
       // Radial menu: screen position from container point + map offset
       const mapRect=map.getContainer().getBoundingClientRect();
       const sx=e.containerPoint.x+mapRect.left;
