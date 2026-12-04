@@ -900,37 +900,15 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v341 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v344 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
   <div class="modal" style="max-width:420px;max-height:85vh;overflow-y:auto">
     <div class="m-handle"></div>
     <div style="display:flex;gap:6px;margin-bottom:12px">
-      <button id="impTabHelp" onclick="showImpTab('help')" style="flex:1;padding:6px 0;font-size:.75rem;font-weight:600;border:none;border-radius:var(--r8);cursor:pointer;background:var(--surface2);color:var(--text3)">🎬 Hilfe</button>
       <button id="impTabImp" onclick="showImpTab('imp')" style="flex:1;padding:6px 0;font-size:.75rem;font-weight:600;border:none;border-radius:var(--r8);cursor:pointer;background:var(--blue);color:white">Impressum</button>
       <button id="impTabDs" onclick="showImpTab('ds')" style="flex:1;padding:6px 0;font-size:.75rem;font-weight:600;border:none;border-radius:var(--r8);cursor:pointer;background:var(--surface2);color:var(--text3)">Datenschutz</button>
-    </div>
-    <div id="impContentHelp" style="display:none;font-size:.82rem;line-height:1.6;color:var(--text2)">
-      <button onclick="document.getElementById('impressumModalOv').classList.remove('open');setTimeout(()=>startAppTour('erste_schritte'),400)" style="display:block;width:100%;padding:12px;margin-bottom:14px;border:2px solid var(--blue);border-radius:var(--r8);background:rgba(0,158,224,.08);color:var(--blue);font-size:.82rem;font-weight:700;cursor:pointer;text-align:center">🎓 Interaktive Tour: Erste Schritte</button>
-      <strong style="font-size:.92rem">📖 Video-Anleitungen</strong><br><br>
-      <a href="https://youtu.be/65JUV3JhaLQ" target="_blank" rel="noopener" style="display:block;padding:10px 12px;background:var(--surface2);border-radius:var(--r8);margin-bottom:8px;text-decoration:none;color:var(--text)">
-        <strong>🎬 Erste Schritte</strong><br>
-        <span style="font-size:.75rem;color:var(--text3)">Login, Navigation & Grundbedienung — für alle Nutzer</span>
-      </a>
-      <a href="YOUTUBE_FLYER" target="_blank" rel="noopener" style="display:block;padding:10px 12px;background:var(--surface2);border-radius:var(--r8);margin-bottom:8px;text-decoration:none;color:var(--text)">
-        <strong>📬 Flyerverteilung</strong><br>
-        <span style="font-size:.75rem;color:var(--text3)">Gebiete, Status melden & GPS-Verteilmodus</span>
-      </a>
-      <a href="https://youtu.be/J4KO-Y6pUf4" target="_blank" rel="noopener" style="display:block;padding:10px 12px;background:var(--surface2);border-radius:var(--r8);margin-bottom:8px;text-decoration:none;color:var(--text)">
-        <strong>📌 Plakatverteilung</strong><br>
-        <span style="font-size:.75rem;color:var(--text3)">Standorte, Tour planen & Status melden</span>
-      </a>
-      <a href="#" target="_blank" rel="noopener" style="display:block;padding:10px 12px;background:var(--surface2);border-radius:var(--r8);margin-bottom:8px;text-decoration:none;color:var(--text);opacity:.5;pointer-events:none">
-        <strong>👔 Für Verwalter</strong><br>
-        <span style="font-size:.75rem;color:var(--text3)">Kampagnen, Gebiete & Plakate verwalten — kommt bald</span>
-      </a>
-      <div style="font-size:.7rem;color:var(--text4);margin-top:8px">💡 Tipp: Schau zuerst „Erste Schritte", dann das Video für deine Rolle.</div>
     </div>
     <div id="impContentImp" style="font-size:.82rem;line-height:1.6;color:var(--text2)">
       <strong>FlyerOrg</strong> – Verwaltungstool für Flyerverteilungen<br><br>
@@ -1201,6 +1179,11 @@ textarea{min-height:68px}
           <button class="btn btn-g" onclick="showAppQrCode()" style="font-size:.78rem;padding:8px 12px">⬛ QR-Code</button>
         </div>
         <div style="font-size:.65rem;color:var(--text3);margin-top:3px">Link kopieren oder QR-Code scannen, um die App auf einem anderen Gerät zu öffnen.</div>
+      </div>
+      <div>
+        <div style="font-size:.65rem;font-weight:600;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Hilfe &amp; Anleitung</div>
+        <button class="btn btn-g" onclick="profilStartTour()" style="width:100%;font-size:.78rem;padding:8px 12px">🎓 Tour starten</button>
+        <div style="font-size:.65rem;color:var(--text3);margin-top:3px">Interaktive Tour durch die wichtigsten Funktionen der App.</div>
       </div>
     </div>
     <div id="profilStatus" style="font-size:.78rem;margin-top:8px;min-height:18px"></div>
@@ -3471,6 +3454,52 @@ function showAppQrCode(){
 function closeProfilModal() {
   document.getElementById('profilModalOv').classList.remove('open');
 }
+// Tour-Auswahl aus dem Profil öffnen
+function profilStartTour() {
+  closeProfilModal();
+  setTimeout(() => openTourPicker(), 350);
+}
+
+// Auswahl-Dialog für die verfügbaren Touren
+function openTourPicker() {
+  closeTourPicker();
+  const tours = getAvailableTours();
+  if (tours.length === 0) { toast('ℹ️ Keine Touren verfügbar'); return; }
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem('flyerorg_tours_done') || '{}'); } catch(e) {}
+
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov open';
+  ov.id = 'tourPickerOv';
+  ov.onclick = e => { if (e.target === ov) closeTourPicker(); };
+
+  const items = tours.map(t => `
+    <button onclick="closeTourPicker();setTimeout(()=>startAppTour('${t.id}'),250)"
+      style="display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;margin-bottom:7px;border:1px solid var(--sep);border-radius:var(--r8);background:var(--surface2);cursor:pointer;text-align:left;font-family:inherit">
+      <span style="font-size:1.3rem;flex-shrink:0">${t.icon || '🎓'}</span>
+      <span style="flex:1;min-width:0">
+        <span style="display:block;font-size:.84rem;font-weight:700;color:var(--text)">${t.name}${done[t.id] ? ' <span style="color:var(--green);font-weight:400">✓</span>' : ''}</span>
+        <span style="display:block;font-size:.72rem;color:var(--text3);margin-top:1px">${t.desc || ''}</span>
+      </span>
+      <span style="color:var(--text4);font-size:.9rem;flex-shrink:0">›</span>
+    </button>`).join('');
+
+  ov.innerHTML = `
+    <div class="modal" style="max-width:400px">
+      <div class="m-handle"></div>
+      <div class="m-title">🎓 Touren</div>
+      <div style="font-size:.76rem;color:var(--text3);margin-bottom:10px">Wähle eine Tour passend zu deiner Aufgabe. Du kannst jederzeit abbrechen.</div>
+      ${items}
+      <div class="m-actions" style="margin-top:6px">
+        <button class="btn btn-g" onclick="closeTourPicker()" style="width:100%">Schließen</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+}
+
+function closeTourPicker() {
+  document.getElementById('tourPickerOv')?.remove();
+}
 async function saveProfilTelefon() {
   const tel = document.getElementById('profilTelefon').value.trim();
   const { error } = await sb.from('user_profiles').update({ telefon: tel }).eq('id', currentUser.id);
@@ -4640,7 +4669,7 @@ async function sendInvite(channel) {
           <div style="font-size:.65rem;color:var(--text4);margin-top:2px">E-Mail: ${email}</div>`;
         } else {
           const subject = encodeURIComponent('Einladung zur FlyerOrg-App');
-          const body = encodeURIComponent(`Hallo ${name}!\nDu wurdest als ${rolleLabel} zur FlyerOrg-App eingeladen.\nBitte schau in deine E-Mails für den Login-Link.\n\nSo richtest du die App ein:\n1. Klicke auf den Link in der E-Mail\n2. Vergib ein eigenes Passwort\n3. Installiere die App auf deinem Handy (im Browser auf „Zum Startbildschirm hinzufügen")\n4. Aktiviere Push-Benachrichtigungen wenn du gefragt wirst\n\n📖 Video-Anleitungen:\n🎬 Erste Schritte: https://youtu.be/65JUV3JhaLQ\n📌 Plakatverteilung: https://youtu.be/J4KO-Y6pUf4\n\nDeine E-Mail: ${email}`);
+          const body = encodeURIComponent(`Hallo ${name}!\nDu wurdest als ${rolleLabel} zur FlyerOrg-App eingeladen.\nBitte schau in deine E-Mails für den Login-Link.\n\nSo richtest du die App ein:\n1. Klicke auf den Link in der E-Mail\n2. Vergib ein eigenes Passwort\n3. Installiere die App auf deinem Handy (im Browser auf „Zum Startbildschirm hinzufügen")\n4. Aktiviere Push-Benachrichtigungen wenn du gefragt wirst\n\n💡 Tipp: Unter „Mein Profil" findest du eine interaktive Tour durch die App.\n\nDeine E-Mail: ${email}`);
           statusEl.style.color = 'var(--orange)';
           statusEl.innerHTML = `⚠️ Automatischer Versand fehlgeschlagen: <span style="font-size:.65rem">${errMsg||'Unbekannter Fehler'}</span>
           <div style="margin-top:6px;display:flex;gap:6px">
@@ -4655,8 +4684,8 @@ async function sendInvite(channel) {
     }
 
     // ── Kanalspezifische Benachrichtigung ──
-    const videoLinks = `\n\n📖 Video-Anleitungen:\n🎬 Erste Schritte: https://youtu.be/65JUV3JhaLQ\n📌 Plakatverteilung: https://youtu.be/J4KO-Y6pUf4`;
-    const setupHinweise = `\n\nSo richtest du die App ein:\n1. Klicke auf den Link in der E-Mail\n2. Vergib ein eigenes Passwort\n3. Installiere die App auf deinem Handy (im Browser auf „Zum Startbildschirm hinzufügen")\n4. Aktiviere Push-Benachrichtigungen wenn du gefragt wirst${videoLinks}`;
+    const tourHinweis = `\n\n💡 Tipp: Unter „Mein Profil" findest du eine interaktive Tour durch die App.`;
+    const setupHinweise = `\n\nSo richtest du die App ein:\n1. Klicke auf den Link in der E-Mail\n2. Vergib ein eigenes Passwort\n3. Installiere die App auf deinem Handy (im Browser auf „Zum Startbildschirm hinzufügen")\n4. Aktiviere Push-Benachrichtigungen wenn du gefragt wirst${tourHinweis}`;
     const hinweisText = magicLinkGesendet
       ? `Hallo ${name}!\nDu wurdest als ${rolleLabel} zur FlyerOrg-App eingeladen.\n\nEin Login-Link wurde an ${email} gesendet. Bitte schau in deine E-Mails (ggf. auch Spam-Ordner) und klicke auf den Link.${setupHinweise}`
       : `Hallo ${name}!\nDu wurdest als ${rolleLabel} zur FlyerOrg-App eingeladen.\n\nDer automatische E-Mail-Versand hat leider nicht geklappt. Bitte melde dich bei deinem Verwalter.`;
@@ -11495,75 +11524,412 @@ function appPrompt(title, placeholder='', okText='OK', cancelText='Abbrechen', d
 // APP-TOUR (interaktive Schritt-für-Schritt-Anleitung)
 // ============================================================
 const appTours = {
-  erste_schritte: {
-    name: 'Erste Schritte',
+  // ── 1. Allgemeine Menüstruktur (alle Rollen) ──
+  grundlagen: {
+    name: 'Menüstruktur & Grundlagen',
+    icon: '🧭',
+    desc: 'Aufbau der App, Navigation und Karte',
+    roles: ['admin','kreisverwalter','verwalter','verteiler'],
     steps: [
       {
         title: 'Willkommen bei FlyerOrg! 👋',
-        text: 'Diese kurze Tour zeigt dir die wichtigsten Funktionen. Du lernst, wie du dein Gebiet findest, den Status meldest und die Karte nutzt.',
-        target: null // kein Element — zentrierter Tooltip
+        text: 'Diese Tour zeigt dir den Aufbau der App: Kopfzeile, Navigation, Karte und Seitenleiste. Du kannst jederzeit mit „Beenden" abbrechen.',
+        target: null
       },
       {
         title: 'Kampagne auswählen',
-        text: 'Hier oben siehst du die aktuelle Kampagne. Falls mehrere Kampagnen laufen, kannst du hier zwischen ihnen wechseln.',
-        target: '#kampagneSelect',
-        mobileTarget: '#kampagneSelect'
+        text: 'Hier oben wählst du die Kampagne. Alles was du danach siehst — Gebiete, Status, Statistiken — bezieht sich auf diese Kampagne.',
+        target: '#kampagneSelect'
       },
       {
         title: 'Flyer oder Plakate?',
-        text: 'Mit diesen Buttons wechselst du zwischen Flyer- und Plakat-Modus. Je nach Kampagne ist einer der Modi aktiv.',
-        target: '#modeFlyer',
-        mobileTarget: '#modeFlyer'
-      },
-      {
-        title: 'Deine Gebiete',
-        text: 'In der Seitenleiste findest du die Liste aller Gebiete. Dein Gebiet ist farblich hervorgehoben. Tippe darauf, um es auszuwählen.',
-        target: '#gebietList',
-        mobileOnly: false,
-        desktopOnly: true
+        text: 'Mit diesen Buttons wechselst du zwischen Flyer- und Plakat-Modus. Die Karte, die Liste und die Werkzeuge ändern sich dabei komplett.',
+        target: '#modeToggle',
+        skipIf: () => document.getElementById('modeToggle')?.style.display === 'none'
       },
       {
         title: 'Navigation',
-        text: 'Über die Navigation kannst du nach Landkreis, Gebietsverband und Region filtern, um dein Gebiet schnell zu finden.',
+        text: 'Über die Brotkrümel-Navigation filterst du nach Landkreis → Gebietsverband → Region. So findest du dein Gebiet schnell.',
         target: '.mob-nav-bc',
         mobileOnly: true
       },
       {
-        title: 'Die Karte',
-        text: 'Auf der Karte siehst du die Gebiete als farbige Flächen. Grün = verteilt, Orange = offen, Grau = noch nicht zugestellt. Tippe auf ein Gebiet, um das Kreismenü zu öffnen.',
-        target: '#map'
+        title: 'Regionen-Filter',
+        text: 'Mit diesen Pillen wechselst du zwischen den Regionen. „Alle" zeigt dir alles auf einmal.',
+        target: '#regionPills',
+        desktopOnly: true
       },
       {
         title: 'Statistiken',
-        text: 'Hier siehst du auf einen Blick, wie viele Flyer schon verteilt sind und wie viele noch offen sind.',
+        text: 'Gesamt, Verteilt und Offen auf einen Blick — immer bezogen auf den aktuellen Filter.',
         target: '.stats',
-        mobileTarget: '.mob-nav-stats',
+        mobileTarget: '.mob-nav-stats'
+      },
+      {
+        title: 'Die Gebietsliste',
+        text: 'Hier stehen alle Gebiete des aktuellen Filters. Tippe eins an, um es auf der Karte zu zentrieren und die Details zu öffnen.',
+        target: '#gebietList',
+        desktopOnly: true,
+        setup: () => { _tourScrollList(); }
+      },
+      {
+        title: 'Suche & Filter',
+        text: 'Über die Suche findest du ein Gebiet nach Namen. Die Filter darunter zeigen nur Gebiete mit bestimmtem Status.',
+        target: '.g-search-wrap',
+        desktopOnly: true
+      },
+      {
+        title: 'Die Karte',
+        text: 'Gebiete erscheinen als farbige Flächen. Die Farbe zeigt den Status: Rot = Verteiler fehlt, Grau = nicht zugestellt, Orange = offen, Grün = verteilt.',
+        target: '#map'
+      },
+      {
+        title: 'Legende',
+        text: 'Über das ℹ️-Symbol blendest du die Farblegende ein und aus — praktisch, wenn du unsicher bist, was eine Farbe bedeutet.',
+        target: '.leg-toggle'
+      },
+      {
+        title: 'Dein Profil',
+        text: 'Oben rechts: Name, Rolle, Telefonnummer, Push-Benachrichtigungen und diese Touren. Hier kannst du dich auch abmelden.',
+        target: '.user-pill'
+      },
+      {
+        title: 'Geschafft! 🎉',
+        text: 'Du kennst jetzt den Aufbau. Für die konkreten Arbeitsabläufe gibt es eigene Touren — starte sie über dein Profil → „Touren".',
+        target: null
+      }
+    ]
+  },
+
+  // ── 2. Flyer verteilen (Verteiler) ──
+  flyer_verteiler: {
+    name: 'Flyer verteilen',
+    icon: '📬',
+    desc: 'Gebiet finden, Kreismenü, Status melden',
+    roles: ['admin','kreisverwalter','verwalter','verteiler'],
+    steps: [
+      {
+        title: 'Flyer verteilen 📬',
+        text: 'Diese Tour zeigt dir, wie du dein Gebiet findest, die Unterlagen bekommst und deinen Fortschritt meldest.',
+        target: null,
+        setup: () => _tourSwitchMode('flyer')
+      },
+      {
+        title: 'Dein Gebiet finden',
+        text: 'In der Liste sind deine Gebiete hervorgehoben. Alternativ tippst du direkt auf der Karte auf die Fläche.',
+        target: '#gebietList',
+        mobileTarget: '#map',
+        setup: () => { _tourScrollList(); }
       },
       {
         title: 'Das Kreismenü',
-        text: 'Wenn du ein Gebiet antippst, öffnet sich ein Kreismenü. Dort kannst du direkt die Auflage ändern, einen Verteiler zuweisen, das Gebiet-PDF öffnen oder über „Details" die ausführliche Ansicht öffnen.',
+        text: 'So sieht es aus, wenn du ein Gebiet auf der Karte antippst. Von hier erreichst du alle Funktionen für dieses Gebiet. Die Buttons sind hier nur zum Ansehen.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Details öffnen',
+        text: 'Über „Details" ℹ️ im Kreismenü öffnest du die vollständige Ansicht mit Auflage, Verteiler, Hinweisen und dem Verteil-Status.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Status melden',
+        text: 'In den Details setzt du den Status: „Offen" = noch nichts gemacht, „Zugestellt" = Flyer erhalten, „Verteilt ✓" = fertig. Melde ehrlich und zeitnah — alle anderen sehen den Stand.',
         target: null
       },
       {
+        title: 'Unterlagen fürs Laufen',
+        text: 'Über „PDF" 📄 im Kreismenü bekommst du eine Gebietskarte zum Ausdrucken oder Mitnehmen aufs Handy.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Fortschritt im Blick',
+        text: 'Der Fortschrittsbalken zeigt, wie viel von der Kampagne schon verteilt ist. Deine Meldungen fließen hier direkt ein.',
+        target: '.prog-wrap',
+        desktopOnly: true
+      },
+      {
+        title: 'Fertig! ✓',
+        text: 'Das ist der ganze Ablauf: Gebiet finden → PDF holen → laufen → Status auf „Verteilt" setzen. Danke für deinen Einsatz!',
+        target: null
+      }
+    ]
+  },
+
+  // ── 3. Flyer verwalten (Verwalter/Admin) ──
+  flyer_verwalter: {
+    name: 'Flyer verwalten',
+    icon: '👔',
+    desc: 'Gebiete zeichnen, zuweisen, Geo-Tools',
+    roles: ['admin','kreisverwalter','verwalter'],
+    steps: [
+      {
+        title: 'Flyer verwalten 👔',
+        text: 'Diese Tour zeigt, wie du Gebiete anlegst, zuschneidest und an Verteiler vergibst.',
+        target: null,
+        setup: () => _tourSwitchMode('flyer')
+      },
+      {
+        title: 'Gebietsstruktur',
+        text: 'Über 🏗 verwaltest du die Hierarchie: Landkreise, Gebietsverbände und Regionen. Grenzen kannst du dabei direkt aus OpenStreetMap übernehmen.',
+        target: '#hierarchyBtn',
+        skipIf: () => document.getElementById('hierarchyBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Gebiet zeichnen',
+        text: 'Mit dem Stift ✏️ zeichnest du ein neues Gebiet: auf der Karte Punkte setzen, dann mit ✅ abschließen. ↩️ nimmt den letzten Punkt zurück.',
+        target: '#drawToolbar',
+        desktopOnly: true
+      },
+      {
+        title: 'Gebiete vorschlagen lassen',
+        text: 'Der Zauberstab 🪄 schlägt dir anhand der OSM-Gebäudedaten automatisch Gebiete für die aktuelle Region vor — inklusive geschätzter Auflage.',
+        target: '#suggestBtn',
+        desktopOnly: true,
+        skipIf: () => document.getElementById('suggestBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Das Kreismenü',
+        text: 'Antippen eines Gebiets öffnet das Kreismenü. Als Verwalter hast du hier Zugriff auf Auflage, Verteiler, Name, Geo-Tools und Löschen.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Auflage & Verteiler',
+        text: '„Auflage" 📦 setzt die Stückzahl, „Verteiler" 👤 weist das Gebiet einer Person zu. Beides geht direkt aus dem Kreismenü, ohne Umweg.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
         title: 'Geo-Tools',
-        text: 'Im Kreismenü findest du unter „Geo" 📐 ein Untermenü mit Werkzeugen zum Bearbeiten, Teilen, Verbinden und Neuzeichnen der Gebietsgrenzen.',
+        text: 'Unter „Geo" 📐 findest du: Polygon bearbeiten, neu zeichnen, Fläche hinzufügen, Teilen ✂️, Verbinden 🔗 und Trennen ↔️.',
+        target: null,
+        setup: () => _tourOpenRadialGeo(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Teilen & Verbinden',
+        text: '„Teilen" ✂️ zerlegt ein zu großes Gebiet per Freihandlinie. „Verbinden" 🔗 führt Gebiete zusammen — dabei kannst du mehrere auf einmal antippen und dann gemeinsam einbinden.',
+        target: null
+      },
+      {
+        title: 'Gebiete ohne Verteiler',
+        text: 'Das 🆘-Symbol springt direkt zu Gebieten, die noch keinen Verteiler haben. Die Zahl im Badge zeigt, wie viele es sind.',
+        target: '#missingVerteilerBtn',
+        skipIf: () => document.getElementById('missingVerteilerBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Sammel-PDF',
+        text: 'Über 📄 exportierst du mehrere Gebietskarten in einem Durchgang — praktisch für die Übergabe an mehrere Verteiler.',
+        target: '#bulkPdfBtn',
+        skipIf: () => document.getElementById('bulkPdfBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Nutzer & Logbuch',
+        text: '👥 verwaltet Nutzer und Rollen, 🔔 zeigt offene Beitrittsanfragen, 📋 ist das Logbuch aller Änderungen.',
+        target: '#manageUsersBtn',
+        skipIf: () => document.getElementById('manageUsersBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Alles klar! 👔',
+        text: 'Struktur anlegen → Gebiete zeichnen oder vorschlagen lassen → Auflage setzen → Verteiler zuweisen → Fortschritt verfolgen.',
+        target: null
+      }
+    ]
+  },
+
+  // ── 4. Plakate aufhängen (Verteiler) ──
+  plakat_verteiler: {
+    name: 'Plakate aufhängen',
+    icon: '📌',
+    desc: 'Standorte, Tour planen, Status melden',
+    roles: ['admin','kreisverwalter','verwalter','verteiler'],
+    steps: [
+      {
+        title: 'Plakate aufhängen 📌',
+        text: 'Diese Tour zeigt, wie du Plakatstandorte findest, eine Route planst und den Status meldest.',
+        target: null,
+        setup: () => _tourSwitchMode('plakate')
+      },
+      {
+        title: 'Plakat-Modus',
+        text: 'Im Plakat-Modus zeigt die Karte einzelne Standorte als Nadeln statt Flächen. Die Farbe zeigt den Status.',
+        target: '#modePlakat',
+        skipIf: () => document.getElementById('modeToggle')?.style.display === 'none'
+      },
+      {
+        title: 'Standorte auf der Karte',
+        text: 'Jede Nadel ist ein Plakatstandort. Grün = hängt, Grau = abgehängt, Rot = zerstört, Blau = ersetzt. Antippen öffnet die Details.',
+        target: '#map'
+      },
+      {
+        title: 'Tour planen',
+        text: 'Über „🧭 Tour planen" berechnet die App eine Fahrtroute durch die Standorte. Du wählst Bereich, Status-Filter und Startpunkt.',
+        target: '#tourFab',
+        setup: () => { const f = document.getElementById('tourFab'); if (f) f.classList.add('show'); }
+      },
+      {
+        title: 'Startpunkt wählen',
+        text: 'Du kannst mit deinem GPS-Standort starten oder einen Plakatstandort als Startpunkt antippen. Die Route wird dann optimiert.',
+        target: null
+      },
+      {
+        title: 'Die Tour abarbeiten',
+        text: 'Während der Tour zeigt dir ein Panel unten den aktuellen Stopp mit Nummer, Adresse und Status-Buttons. Mit ◀ ▶ wechselst du zwischen den Stopps.',
         target: null
       },
       {
         title: 'Status melden',
-        text: 'Tippe auf ein Gebiet → „Details" im Kreismenü → dort kannst du den Verteil-Status setzen: „Offen", „Zugestellt" oder „Verteilt ✓". So wissen alle, dass dein Gebiet fertig ist.',
+        text: 'Pro Standort meldest du direkt: „✓ Aufgehängt", „✓ Abgehängt" oder „✗ Zerstört". Bei zerstörten Plakaten kannst du ein Foto hinterlegen.',
         target: null
       },
       {
-        title: 'Geschafft! 🎉',
-        text: 'Das war\'s — du kennst jetzt die Grundlagen! Diese Tour findest du jederzeit unter Hilfe im Impressum.',
+        title: 'Navigation starten',
+        text: 'Aus den Standort-Details öffnest du die Navigation in Apple Maps oder Google Maps, um hinzufahren.',
+        target: null
+      },
+      {
+        title: 'Fertig! 📌',
+        text: 'Ablauf: Modus wechseln → Tour planen → Startpunkt wählen → Stopps abarbeiten → Status melden. Viel Erfolg!',
+        target: null
+      }
+    ]
+  },
+
+  // ── 5. Plakate verwalten (Verwalter/Admin) ──
+  plakat_verwalter: {
+    name: 'Plakate verwalten',
+    icon: '🗂️',
+    desc: 'Standorte anlegen, zuweisen, Übersicht',
+    roles: ['admin','kreisverwalter','verwalter'],
+    steps: [
+      {
+        title: 'Plakate verwalten 🗂️',
+        text: 'Diese Tour zeigt, wie du Plakatstandorte anlegst, verwaltest und den Überblick behältst.',
+        target: null,
+        setup: () => _tourSwitchMode('plakate')
+      },
+      {
+        title: 'Plakat-Modus',
+        text: 'Wechsle in den Plakat-Modus. Die Werkzeuge und die Liste passen sich automatisch an.',
+        target: '#modePlakat',
+        skipIf: () => document.getElementById('modeToggle')?.style.display === 'none'
+      },
+      {
+        title: 'Standort anlegen',
+        text: 'Tippe auf die Karte, um an dieser Stelle einen neuen Plakatstandort zu setzen. Danach gibst du Bezeichnung und Details ein.',
+        target: '#map'
+      },
+      {
+        title: 'Standort-Details',
+        text: 'Pro Standort erfasst du Bezeichnung, Gebiet, Status und optional ein Foto. Du kannst Standorte auch wieder verschieben oder löschen.',
+        target: null
+      },
+      {
+        title: 'Die Plakatliste',
+        text: 'In der Seitenleiste siehst du alle Standorte mit Status. Über Suche und Filter grenzt du ein, z. B. nur zerstörte Plakate.',
+        target: '#gebietList',
+        desktopOnly: true
+      },
+      {
+        title: 'Statistiken',
+        text: 'Die Zahlen zeigen, wie viele Plakate hängen, abgehängt oder zerstört sind — Grundlage für Nachbestellungen.',
+        target: '.stats',
+        mobileTarget: '.mob-nav-stats'
+      },
+      {
+        title: 'Sammel-Abhängen',
+        text: 'Am Ende einer Kampagne kannst du alle Plakate eines Bereichs in einem Schritt auf „abgehängt" setzen, statt jedes einzeln.',
+        target: null
+      },
+      {
+        title: 'Tour für Verteiler',
+        text: 'Auch als Verwalter kannst du über „🧭 Tour planen" eine Route erzeugen — etwa um zu prüfen, ob eine Zuteilung realistisch machbar ist.',
+        target: '#tourFab',
+        setup: () => { const f = document.getElementById('tourFab'); if (f) f.classList.add('show'); }
+      },
+      {
+        title: 'Logbuch',
+        text: 'Im Logbuch 📋 siehst du, wer wann welchen Plakatstatus geändert hat — hilfreich bei Rückfragen.',
+        target: '#logbuchBtn',
+        skipIf: () => document.getElementById('logbuchBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Alles klar! 🗂️',
+        text: 'Standorte anlegen → Status pflegen → Zahlen im Blick behalten → am Ende sammelweise abhängen.',
         target: null
       }
     ]
   }
 };
 
-let _tourActive = false, _tourSteps = [], _tourIdx = 0;
+let _tourActive = false, _tourSteps = [], _tourIdx = 0, _tourId = null;
+let _tourTeardown = null, _tourBoosted = null;
+
+// ── Helfer für Demo-Schritte ──
+// Gebiet mit Polygon finden, um echte Menüs zu zeigen
+function _tourDemoGebietId() {
+  const reg = regionen[curReg];
+  if (reg?.gebiete) {
+    const g = reg.gebiete.find(x => kmlP[x.id] && kmlP[x.id].length >= 3);
+    if (g) return g.id;
+  }
+  for (const r of Object.values(regionen || {})) {
+    const g = (r.gebiete || []).find(x => kmlP[x.id] && kmlP[x.id].length >= 3);
+    if (g) return g.id;
+  }
+  return null;
+}
+// Kreismenü zentriert öffnen (nur zum Ansehen)
+function _tourOpenRadial() {
+  const id = _tourDemoGebietId();
+  if (!id) return false;
+  try { showRadialMenu(id, window.innerWidth / 2, window.innerHeight / 2); } catch(e) { return false; }
+  return true;
+}
+// Kreismenü direkt im Geo-Untermenü öffnen
+function _tourOpenRadialGeo() {
+  if (!_tourOpenRadial()) return false;
+  const id = _tourDemoGebietId();
+  const ov = document.getElementById('radialMenu');
+  const wrap = ov?.querySelector('.rm-wrap');
+  const ctr = ov?.querySelector('.rm-center');
+  if (wrap && ctr && id) { try { rmShowGeoSub(id, wrap, ctr); } catch(e) {} }
+  return true;
+}
+// Gebietsliste nach oben scrollen, damit der Highlight sitzt
+function _tourScrollList() {
+  const el = document.getElementById('gebietList');
+  if (el) el.scrollTop = 0;
+}
+// Modus nur wechseln wenn die Kampagne ihn anbietet
+function _tourSwitchMode(mode) {
+  if (curMode === mode) return;
+  const tg = document.getElementById('modeToggle');
+  if (!tg || tg.style.display === 'none') return; // Kampagne hat nur einen Modus
+  try { switchMode(mode); } catch(e) { console.warn('Tour switchMode:', e); }
+}
+
+// Touren passend zur Rolle
+function getAvailableTours() {
+  const role = curRole || 'verteiler';
+  return Object.entries(appTours)
+    .filter(([, t]) => !t.roles || t.roles.includes(role))
+    .map(([id, t]) => ({ id, ...t }));
+}
 
 function startAppTour(tourId) {
   const tour = appTours[tourId];
@@ -11573,25 +11939,49 @@ function startAppTour(tourId) {
     toast('⚠️ Bitte zuerst anmelden'); return;
   }
   const isMob = window.innerWidth <= 768;
-  // Schritte filtern nach Mobile/Desktop
+  // Schritte filtern nach Mobile/Desktop und skipIf
   _tourSteps = tour.steps.filter(s => {
     if (s.mobileOnly && !isMob) return false;
     if (s.desktopOnly && isMob) return false;
+    if (typeof s.skipIf === 'function') { try { if (s.skipIf()) return false; } catch(e) {} }
     return true;
   });
+  if (_tourSteps.length === 0) { toast('ℹ️ Für diese Ansicht gibt es keine Schritte'); return; }
+  _tourId = tourId;
   _tourIdx = 0;
   _tourActive = true;
   _tourRender();
 }
 
-function _tourRender() {
-  // Altes Overlay entfernen
+// Aufräumen des vorherigen Schritts (Menüs schließen, z-index zurücksetzen)
+function _tourStepCleanup() {
+  if (_tourTeardown) { try { _tourTeardown(); } catch(e) {} _tourTeardown = null; }
+  if (_tourBoosted) {
+    try {
+      _tourBoosted.el.style.zIndex = _tourBoosted.z;
+      _tourBoosted.el.style.pointerEvents = _tourBoosted.pe;
+    } catch(e) {}
+    _tourBoosted = null;
+  }
+}
+
+async function _tourRender() {
+  // Vorherigen Schritt aufräumen
+  _tourStepCleanup();
   document.getElementById('tourOverlay')?.remove();
   if (!_tourActive || _tourIdx >= _tourSteps.length) { _tourCleanup(); return; }
 
   const step = _tourSteps[_tourIdx];
   const isMob = window.innerWidth <= 768;
   const totalSteps = _tourSteps.length;
+
+  // Setup-Hook: öffnet echte Menüs, wechselt Modus etc.
+  if (typeof step.setup === 'function') {
+    try { await step.setup(); } catch(e) { console.warn('Tour setup:', e); }
+    await new Promise(r => setTimeout(r, 260)); // Animation abwarten
+  }
+  if (!_tourActive) return; // zwischenzeitlich beendet
+  if (typeof step.teardown === 'function') _tourTeardown = step.teardown;
 
   // Target-Element finden
   const targetSel = isMob && step.mobileTarget ? step.mobileTarget : step.target;
@@ -11607,11 +11997,28 @@ function _tourRender() {
   backdrop.onclick = () => _tourEnd();
   overlay.appendChild(backdrop);
 
+  // Tooltip (zuerst erstellen, damit der Highlight-Timeout darauf zugreifen kann)
+  const tooltip = document.createElement('div');
+  tooltip.className = 'tour-tooltip';
+  tooltip.innerHTML = `
+    <div class="tour-title">${step.title}</div>
+    <div class="tour-text">${step.text}</div>
+    <div class="tour-footer">
+      <span class="tour-step-info">${_tourIdx + 1} / ${totalSteps}</span>
+      <div class="tour-btns">
+        <button class="tour-btn tour-btn-skip" onclick="_tourEnd()">Beenden</button>
+        ${_tourIdx > 0 ? `<button class="tour-btn tour-btn-skip" onclick="_tourPrev()">← Zurück</button>` : ''}
+        ${_tourIdx < totalSteps - 1
+          ? `<button class="tour-btn tour-btn-next" onclick="_tourNext()">Weiter →</button>`
+          : `<button class="tour-btn tour-btn-done" onclick="_tourEnd()">Fertig ✓</button>`}
+      </div>
+    </div>`;
+
   // Highlight-Rahmen um Ziel-Element
   if (targetEl) {
     targetEl.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-    // Kurz warten bis Scroll fertig
     setTimeout(() => {
+      if (!_tourActive) return;
       const rect = targetEl.getBoundingClientRect();
       const pad = 6;
       const hl = document.createElement('div');
@@ -11622,31 +12029,27 @@ function _tourRender() {
     }, 150);
   }
 
-  // Tooltip
-  const tooltip = document.createElement('div');
-  tooltip.className = 'tour-tooltip';
-  tooltip.innerHTML = `
-    <div class="tour-title">${step.title}</div>
-    <div class="tour-text">${step.text}</div>
-    <div class="tour-footer">
-      <span class="tour-step-info">${_tourIdx + 1} / ${totalSteps}</span>
-      <div class="tour-btns">
-        <button class="tour-btn tour-btn-skip" onclick="_tourEnd()">Beenden</button>
-        ${_tourIdx < totalSteps - 1
-          ? `<button class="tour-btn tour-btn-next" onclick="_tourNext()">Weiter →</button>`
-          : `<button class="tour-btn tour-btn-done" onclick="_tourEnd()">Fertig ✓</button>`}
-      </div>
-    </div>`;
   overlay.appendChild(tooltip);
-
   document.body.appendChild(overlay);
+
+  // Echtes Menü über das Backdrop heben (nur Ansicht, keine Klicks)
+  if (step.boostSel) {
+    const bEl = document.querySelector(step.boostSel);
+    if (bEl) {
+      _tourBoosted = { el: bEl, z: bEl.style.zIndex || '', pe: bEl.style.pointerEvents || '' };
+      bEl.style.zIndex = '9500';
+      bEl.style.pointerEvents = 'none';
+    }
+  }
 
   // Tooltip positionieren
   if (!targetEl) {
-    // Zentriert
-    tooltip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)';
-  } else {
-    // Wird in setTimeout oben positioniert
+    if (step.boostSel) {
+      // Menü ist mittig — Tooltip nach unten setzen, damit er nicht verdeckt
+      tooltip.style.cssText = `left:50%;bottom:24px;transform:translateX(-50%)`;
+    } else {
+      tooltip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)';
+    }
   }
 }
 
@@ -11673,15 +12076,30 @@ function _tourNext() {
   _tourRender();
 }
 
+function _tourPrev() {
+  if (_tourIdx > 0) { _tourIdx--; _tourRender(); }
+}
+
 function _tourEnd() {
+  const wasLast = _tourIdx >= _tourSteps.length - 1;
   _tourActive = false;
   _tourCleanup();
-  try { localStorage.setItem('flyerorg_tour_done', 'erste_schritte'); } catch(e) {}
+  try {
+    localStorage.setItem('flyerorg_tour_done', _tourId || 'done');
+    // Abgeschlossene Touren merken (nur wenn durchgeklickt)
+    if (_tourId && wasLast) {
+      const done = JSON.parse(localStorage.getItem('flyerorg_tours_done') || '{}');
+      done[_tourId] = true;
+      localStorage.setItem('flyerorg_tours_done', JSON.stringify(done));
+    }
+  } catch(e) {}
+  _tourId = null;
 }
 
 function _tourCleanup() {
-  document.getElementById('tourOverlay')?.remove();
   _tourActive = false;
+  _tourStepCleanup();
+  document.getElementById('tourOverlay')?.remove();
 }
 
 // Beim ersten Login automatisch Tour anbieten
@@ -11694,7 +12112,7 @@ function _tourMaybeOffer() {
   setTimeout(() => {
     if (!_tourActive && document.getElementById('appBody')?.style.display !== 'none') {
       appConfirm('App-Tour', 'Möchtest du eine kurze interaktive Tour durch die App machen? Du lernst die wichtigsten Funktionen in 1 Minute.', '🎓 Tour starten', 'Später').then(ok => {
-        if (ok) startAppTour('erste_schritte');
+        if (ok) startAppTour('grundlagen');
         else try { localStorage.setItem('flyerorg_tour_done', 'skipped'); } catch(e) {}
       });
     }
@@ -11778,9 +12196,8 @@ window.addEventListener('appinstalled', () => {
 function showImpTab(tab) {
   document.getElementById('impContentImp').style.display = tab === 'imp' ? '' : 'none';
   document.getElementById('impContentDs').style.display = tab === 'ds' ? '' : 'none';
-  document.getElementById('impContentHelp').style.display = tab === 'help' ? '' : 'none';
-  ['imp','ds','help'].forEach(t=>{
-    const btn=document.getElementById('impTab'+(t==='imp'?'Imp':t==='ds'?'Ds':'Help'));
+  ['imp','ds'].forEach(t=>{
+    const btn=document.getElementById('impTab'+(t==='imp'?'Imp':'Ds'));
     if(btn){btn.style.background=t===tab?'var(--blue)':'var(--surface2)';btn.style.color=t===tab?'white':'var(--text3)';}
   });
 }
