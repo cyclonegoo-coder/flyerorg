@@ -900,7 +900,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v344 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v345 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -11585,8 +11585,9 @@ const appTours = {
       },
       {
         title: 'Legende',
-        text: 'Über das ℹ️-Symbol blendest du die Farblegende ein und aus — praktisch, wenn du unsicher bist, was eine Farbe bedeutet.',
-        target: '.leg-toggle'
+        text: 'Die Farblegende erklärt dir jede Farbe auf der Karte. Am Handy blendest du sie über das ℹ️-Symbol ein und aus.',
+        target: '#mapLegend',
+        mobileTarget: '.leg-toggle'
       },
       {
         title: 'Dein Profil',
@@ -11779,7 +11780,7 @@ const appTours = {
         title: 'Tour planen',
         text: 'Über „🧭 Tour planen" berechnet die App eine Fahrtroute durch die Standorte. Du wählst Bereich, Status-Filter und Startpunkt.',
         target: '#tourFab',
-        setup: () => { const f = document.getElementById('tourFab'); if (f) f.classList.add('show'); }
+        setup: () => { try { updateTourFab(); } catch(e) {} }
       },
       {
         title: 'Startpunkt wählen',
@@ -11859,7 +11860,7 @@ const appTours = {
         title: 'Tour für Verteiler',
         text: 'Auch als Verwalter kannst du über „🧭 Tour planen" eine Route erzeugen — etwa um zu prüfen, ob eine Zuteilung realistisch machbar ist.',
         target: '#tourFab',
-        setup: () => { const f = document.getElementById('tourFab'); if (f) f.classList.add('show'); }
+        setup: () => { try { updateTourFab(); } catch(e) {} }
       },
       {
         title: 'Logbuch',
@@ -11914,6 +11915,18 @@ function _tourOpenRadialGeo() {
 function _tourScrollList() {
   const el = document.getElementById('gebietList');
   if (el) el.scrollTop = 0;
+}
+// Ist das Element wirklich sichtbar? (sonst liefert getBoundingClientRect Nullen
+// und der Tooltip landet in der Ecke)
+function _tourElVisible(el) {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 1 || r.height <= 1) return false;
+  if (r.bottom < 0 || r.right < 0) return false;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+  if (parseFloat(cs.opacity || '1') === 0) return false;
+  return true;
 }
 // Modus nur wechseln wenn die Kampagne ihn anbietet
 function _tourSwitchMode(mode) {
@@ -11983,9 +11996,15 @@ async function _tourRender() {
   if (!_tourActive) return; // zwischenzeitlich beendet
   if (typeof step.teardown === 'function') _tourTeardown = step.teardown;
 
-  // Target-Element finden
+  // Target-Element finden — unsichtbare Ziele wie "kein Ziel" behandeln
   const targetSel = isMob && step.mobileTarget ? step.mobileTarget : step.target;
-  const targetEl = targetSel ? document.querySelector(targetSel) : null;
+  let targetEl = targetSel ? document.querySelector(targetSel) : null;
+  if (targetEl && !_tourElVisible(targetEl)) {
+    // Fallback: anderes Ziel probieren (Desktop/Mobile vertauscht)
+    const altSel = isMob ? step.target : step.mobileTarget;
+    const altEl = altSel && altSel !== targetSel ? document.querySelector(altSel) : null;
+    targetEl = (altEl && _tourElVisible(altEl)) ? altEl : null;
+  }
 
   // Overlay-Container
   const overlay = document.createElement('div');
@@ -12057,16 +12076,29 @@ function _tourPositionTooltip(tooltip, rect, isMob) {
   const pad = 14;
   const vw = window.innerWidth, vh = window.innerHeight;
   const tw = Math.min(320, vw - 40);
+  // Echte Höhe messen statt fester 180px
+  const th = tooltip.offsetHeight || 180;
+  const left = Math.max(20, Math.min(rect.left, vw - tw - 20));
 
-  // Bevorzugt unterhalb, falls Platz
-  if (rect.bottom + pad + 180 < vh) {
+  if (rect.bottom + pad + th < vh) {
+    // Unterhalb des Ziels
     tooltip.className = 'tour-tooltip arrow-top';
-    tooltip.style.cssText = `top:${rect.bottom + pad}px;left:${Math.max(20, Math.min(rect.left, vw - tw - 20))}px`;
-  } else if (rect.top - pad - 180 > 0) {
+    tooltip.style.cssText = `top:${rect.bottom + pad}px;left:${left}px`;
+  } else if (rect.top - pad - th > 0) {
+    // Oberhalb des Ziels
     tooltip.className = 'tour-tooltip arrow-bottom';
-    tooltip.style.cssText = `top:${rect.top - pad - 180}px;left:${Math.max(20, Math.min(rect.left, vw - tw - 20))}px`;
+    tooltip.style.cssText = `top:${rect.top - pad - th}px;left:${left}px`;
+  } else if (rect.right + pad + tw < vw) {
+    // Rechts daneben
+    tooltip.className = 'tour-tooltip arrow-left';
+    tooltip.style.cssText = `left:${rect.right + pad}px;top:${Math.max(20, Math.min(rect.top, vh - th - 20))}px`;
+  } else if (rect.left - pad - tw > 0) {
+    // Links daneben
+    tooltip.className = 'tour-tooltip arrow-right';
+    tooltip.style.cssText = `left:${rect.left - pad - tw}px;top:${Math.max(20, Math.min(rect.top, vh - th - 20))}px`;
   } else {
     // Zentriert als Fallback
+    tooltip.className = 'tour-tooltip';
     tooltip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)';
   }
 }
