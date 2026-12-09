@@ -902,7 +902,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v348 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v350 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -933,19 +933,27 @@ textarea{min-height:68px}
       <strong>3. Zweck der Verarbeitung</strong><br>
       Die Daten dienen ausschließlich der Organisation und Koordination von Flyerverteilungen innerhalb des Kreisverbands. Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO (Einwilligung bei Registrierung).<br><br>
 
-      <strong>4. Speicherung und Hosting</strong><br>
+      <strong>4. Sichtbarkeit innerhalb der App</strong><br>
+      Nicht alle Mitglieder sehen dieselben Daten:<br>
+      • <em>Dein Name</em> ist für andere Mitglieder an den dir zugewiesenen Gebieten sichtbar. Für andere Verteiler wird er dabei auf Vorname und ersten Buchstaben des Nachnamens gekürzt (z. B. „Thomas M."). Verwalter und Administratoren sehen den vollen Namen, da sie die Verteilung koordinieren.<br>
+      • <em>Deine Telefonnummer</em> ist nur für die für dein Gebiet zuständigen Verwalter und Administratoren sichtbar, nicht für andere Verteiler. Umgekehrt werden dir die Kontaktdaten deiner zuständigen Verwalter angezeigt, damit du Rückfragen stellen kannst.<br>
+      • <em>Deine E-Mail-Adresse</em> ist ausschließlich für Administratoren einsehbar.<br>
+      • <em>Das Logbuch</em> mit Aktivitätsprotokollen ist nur für Verwalter und Administratoren zugänglich.<br>
+      • <em>Übergabeunterlagen (PDF)</em> enthalten den vollen Namen des zugewiesenen Verteilers, da sie der organisatorischen Übergabe dienen. Sie werden nur von Verwaltern erstellt und nicht veröffentlicht.<br><br>
+
+      <strong>5. Speicherung und Hosting</strong><br>
       Die Daten werden bei Supabase (Cloud-Infrastruktur, Server in der EU) gespeichert. Die Webapp wird über GitHub Pages bereitgestellt. Es werden keine Daten an Dritte weitergegeben.<br><br>
 
-      <strong>5. Deine Rechte</strong><br>
+      <strong>6. Deine Rechte</strong><br>
       Du hast das Recht auf Auskunft, Berichtigung, Löschung und Datenübertragbarkeit. Wende dich dazu an den Verantwortlichen (siehe oben). Du kannst deine Einwilligung jederzeit widerrufen — schreibe dazu eine E-Mail an den Verantwortlichen.<br><br>
 
-      <strong>6. Löschung</strong><br>
+      <strong>7. Löschung</strong><br>
       Dein Account und alle zugehörigen Daten werden auf Anfrage oder bei Austritt gelöscht. Logbuch-Einträge werden anonymisiert.<br><br>
 
-      <strong>7. Cookies &amp; Tracking</strong><br>
+      <strong>8. Cookies &amp; Tracking</strong><br>
       FlyerOrg verwendet keine Cookies, kein Tracking und keine Analyse-Tools. Es werden ausschließlich technisch notwendige Sitzungsdaten im Browser gespeichert.<br><br>
 
-      <span style="font-size:.68rem;color:var(--text4)">Stand: März 2026</span>
+      <span style="font-size:.68rem;color:var(--text4)">Stand: Dezember 2026</span>
     </div>
     <div class="m-actions" style="margin-top:12px">
       <button class="btn btn-g" onclick="document.getElementById('impressumModalOv').classList.remove('open')">Schließen</button>
@@ -5879,10 +5887,29 @@ function getGebietHierarchie(g){
   return [lk?.name,gv?.name,reg?.name].filter(Boolean).join(' › ');
 }
 
-function getVerteilerName(g) {
+// Name auf „Vorname N." kürzen (Datenschutz zwischen Verteilern)
+function abbrevName(name) {
+  if (!name) return '';
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts[0] || '';
+  const last = parts[parts.length - 1];
+  const first = parts.slice(0, -1).join(' ');
+  return `${first} ${last.charAt(0).toUpperCase()}.`;
+}
+
+// Verteilername eines Gebiets.
+// Verteiler sehen fremde Verteiler nur abgekürzt; eigener Name und
+// Verwalter-Ansichten bleiben vollständig. opts.full erzwingt den vollen Namen
+// (z. B. für PDF-Übergabeunterlagen).
+function getVerteilerName(g, opts) {
   if (!g.verteilerId) return '';
   const u = allUsers.find(u => u.id === g.verteilerId);
-  return u ? u.name : (g.verteiler || '');
+  const name = u ? u.name : (g.verteiler || '');
+  if (!name) return '';
+  if (opts && opts.full) return name;
+  if (String(g.verteilerId) === String(currentUser?.id)) return name; // eigener Name
+  if (curRole === 'verteiler') return abbrevName(name);
+  return name;
 }
 
 // ============================================================
@@ -6323,13 +6350,41 @@ function calcCentroid(gebietId){
 function _lng2x(lng,z){return((lng+180)/360)*Math.pow(2,z)*256;}
 function _lat2y(lat,z){const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256;}
 
+// Canvas sauber auf Zielbreite herunterrechnen
+function _downscaleCanvas(src,targetW){
+  if(src.width<=targetW) return src;
+  const ratio=targetW/src.width;
+  const dst=document.createElement('canvas');
+  dst.width=Math.round(src.width*ratio);
+  dst.height=Math.round(src.height*ratio);
+  const c=dst.getContext('2d');
+  c.imageSmoothingEnabled=true;
+  c.imageSmoothingQuality='high';
+  c.drawImage(src,0,0,dst.width,dst.height);
+  return dst;
+}
+
 async function renderGebietCanvas(coords,targetW=1600){
   const bounds=L.latLngBounds(coords.map(c=>[c[0],c[1]]));
   const padded=bounds.pad(0.01);
-  let zoom=15;
+  // Höchste Zoomstufe, deren Breite noch unter targetW bleibt
+  let fitZoom=10;
   for(let z=18;z>=10;z--){
-    if(_lng2x(padded.getEast(),z)-_lng2x(padded.getWest(),z)<=targetW){zoom=z;break;}
+    if(_lng2x(padded.getEast(),z)-_lng2x(padded.getWest(),z)<=targetW){fitZoom=z;break;}
   }
+  // Eine Stufe höher rendern und danach herunterrechnen. Ohne das schwankt die
+  // Schärfe stark: da sich die Auflösung je Zoomstufe verdoppelt, landet die
+  // Breite sonst irgendwo zwischen targetW/2 und targetW — je nachdem wo das
+  // Gebiet zufällig ins Zoom-Raster fällt.
+  let zoom=Math.min(fitZoom+1,19);
+  // Kachelanzahl begrenzen (Rücksicht auf den OSM-Tileserver)
+  while(zoom>fitZoom){
+    const w=_lng2x(padded.getEast(),zoom)-_lng2x(padded.getWest(),zoom);
+    const h=_lat2y(padded.getSouth(),zoom)-_lat2y(padded.getNorth(),zoom);
+    if((Math.ceil(w/256)+1)*(Math.ceil(h/256)+1)<=180) break;
+    zoom--;
+  }
+
   const pxL=_lng2x(padded.getWest(),zoom),pxT=_lat2y(padded.getNorth(),zoom);
   const pxR=_lng2x(padded.getEast(),zoom),pxB=_lat2y(padded.getSouth(),zoom);
   const pxW=Math.ceil(pxR-pxL),pxH=Math.ceil(pxB-pxT);
@@ -6350,14 +6405,16 @@ async function renderGebietCanvas(coords,targetW=1600){
     }
   }
   await Promise.all(proms);
-  // Polygon zeichnen
+  // Polygon zeichnen — Strichstärke mitskalieren, damit sie nach dem
+  // Herunterrechnen wieder 3 px entspricht
+  const scale=Math.max(1,pxW/targetW);
   ctx.beginPath();
   coords.forEach((c,i)=>{
     const px=_lng2x(c[1],zoom)-pxL,py=_lat2y(c[0],zoom)-pxT;
     i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
   });
-  ctx.closePath();ctx.strokeStyle='#222';ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke();
-  return canvas;
+  ctx.closePath();ctx.strokeStyle='#222';ctx.lineWidth=3*scale;ctx.lineJoin='round';ctx.stroke();
+  return _downscaleCanvas(canvas,targetW);
 }
 
 // ── Einzelnes Gebiet als PDF exportieren ──
@@ -6382,7 +6439,7 @@ async function exportGebietPDF(gebietId){
   const _hier1=getGebietHierarchie(g);
   if(_hier1){pdf.setFontSize(7);pdf.setFont(undefined,'normal');pdf.setTextColor(120);pdf.text(_hier1,margin,margin+7.5);pdf.setTextColor(0);}
   pdf.setFontSize(8);pdf.setFont(undefined,'normal');
-  const verteilerInfo=g.verteilerId?(getVerteilerName(g)||'Zugewiesen'):'Nicht zugewiesen';
+  const verteilerInfo=g.verteilerId?(getVerteilerName(g,{full:true})||'Zugewiesen'):'Nicht zugewiesen';
   const _pdfUser=g.verteilerId?allUsers.find(u=>u.id===g.verteilerId):null;
   const _pdfUe=_pdfUser?(_pdfUser._kampUebergabe||_pdfUser.uebergabe_info||''):'';
   let metaText=`Datum: ${new Date().toLocaleDateString('de-DE')} · Stückzahl: ${g.stueckzahl||0} · Verteiler: ${verteilerInfo}`;
@@ -6428,7 +6485,7 @@ async function bulkPrintGebiete(){
       const _bHier=getGebietHierarchie(g);
       if(_bHier){pdf.setFontSize(7);pdf.setFont(undefined,'normal');pdf.setTextColor(120);pdf.text(_bHier,margin,margin+7.5);pdf.setTextColor(0);}
       pdf.setFontSize(8);pdf.setFont(undefined,'normal');
-      const verteilerInfo=g.verteilerId?(getVerteilerName(g)||'Zugewiesen'):'Nicht zugewiesen';
+      const verteilerInfo=g.verteilerId?(getVerteilerName(g,{full:true})||'Zugewiesen'):'Nicht zugewiesen';
       const _bUser=g.verteilerId?allUsers.find(u=>u.id===g.verteilerId):null;
       const _bUe=_bUser?(_bUser._kampUebergabe||_bUser.uebergabe_info||''):'';
       let metaText=`Datum: ${new Date().toLocaleDateString('de-DE')} · Stückzahl: ${g.stueckzahl||0} · Verteiler: ${verteilerInfo}`;
@@ -6916,7 +6973,7 @@ async function startBulkPdfExport(){
       const _s3H=getGebietHierarchie(g);
       if(_s3H){pdf.setFontSize(7);pdf.setFont(undefined,'normal');pdf.setTextColor(120);pdf.text(_s3H,margin,margin+7.5);pdf.setTextColor(0);}
       pdf.setFontSize(8);pdf.setFont(undefined,'normal');
-      const verteilerInfo=g.verteilerId?(getVerteilerName(g)||'Zugewiesen'):'Nicht zugewiesen';
+      const verteilerInfo=g.verteilerId?(getVerteilerName(g,{full:true})||'Zugewiesen'):'Nicht zugewiesen';
       const metaText=`Datum: ${new Date().toLocaleDateString('de-DE')} · Stückzahl: ${g.stueckzahl||0} · Verteiler: ${verteilerInfo}`;
       pdf.text(metaText,margin,_s3H?margin+11:margin+8);
       const imgY=_s3H?margin+13:margin+10;
@@ -7385,7 +7442,7 @@ async function msBulkPdf(){
       const _s4H=getGebietHierarchie(g);
       if(_s4H){pdf.setFontSize(7);pdf.setFont(undefined,'normal');pdf.setTextColor(120);pdf.text(_s4H,margin,margin+7.5);pdf.setTextColor(0);}
       pdf.setFontSize(8);pdf.setFont(undefined,'normal');
-      const verteilerInfo=g.verteilerId?(getVerteilerName(g)||'Zugewiesen'):'Nicht zugewiesen';
+      const verteilerInfo=g.verteilerId?(getVerteilerName(g,{full:true})||'Zugewiesen'):'Nicht zugewiesen';
       const metaText=`Datum: ${new Date().toLocaleDateString('de-DE')} · Stückzahl: ${g.stueckzahl||0} · Verteiler: ${verteilerInfo}`;
       pdf.text(metaText,margin,_s4H?margin+11:margin+8);
       const imgY=_s4H?margin+13:margin+10;
@@ -7502,12 +7559,14 @@ function openDetail(id){
     if (r.gebiete.find(gg => gg.id === g.id)) { gebietRegion = rk; break; }
   }
   const gebietGvId = gebietRegion ? regionen[gebietRegion]?.gebietsverband_id : null;
+  // Landkreis des Gebiets — nur KVs dieses Landkreises sind zuständig
+  const gebietLkId = gebietRegion ? regionGetLkId(regionen[gebietRegion]) : null;
   if (curRole === 'verteiler') {
     // VVs über verwaltete_gebietsverbaende, RVs über verwaltete_regionen
     allUsers.filter(u => {
       if(u.rolle==='verwalter') return u.verwaltete_gebietsverbaende?.includes(gebietGvId) || (u.verwaltete_regionen||[]).includes(gebietRegion);
       if(u.rolle==='regionalverwalter') return (u.verwaltete_regionen||[]).includes(gebietRegion);
-      if(u.rolle==='kreisverwalter') return true; // KVs immer anzeigen
+      if(u.rolle==='kreisverwalter') return gebietLkId ? kvHatLandkreis(u, gebietLkId) : false;
       return false;
     }).forEach(u => kontakte.push({ ...u, label: u.rolle==='verwalter'?'Verbandsverwalter':u.rolle==='regionalverwalter'?'Regionalverwalter':'Kreisverwalter' }));
   } else if (curRole === 'verwalter' || curRole === 'kreisverwalter' || curRole === 'regionalverwalter') {
@@ -7518,7 +7577,7 @@ function openDetail(id){
     allUsers.filter(u => {
       if(u.rolle==='verwalter') return u.verwaltete_gebietsverbaende?.includes(gebietGvId) || (u.verwaltete_regionen||[]).includes(gebietRegion);
       if(u.rolle==='regionalverwalter') return (u.verwaltete_regionen||[]).includes(gebietRegion);
-      if(u.rolle==='kreisverwalter') return true;
+      if(u.rolle==='kreisverwalter') return gebietLkId ? kvHatLandkreis(u, gebietLkId) : false;
       return false;
     }).forEach(u => kontakte.push({ ...u, label: u.rolle==='verwalter'?'Verbandsverwalter':u.rolle==='regionalverwalter'?'Regionalverwalter':'Kreisverwalter' }));
   }
@@ -8383,7 +8442,7 @@ async function ksDownloadGebietPdf(gebietId){
     const _s5H=getGebietHierarchie(g);
     if(_s5H){pdf.setFontSize(7);pdf.setFont(undefined,'normal');pdf.setTextColor(120);pdf.text(_s5H,margin,margin+7.5);pdf.setTextColor(0);}
     pdf.setFontSize(8);pdf.setFont(undefined,'normal');
-    const verteilerInfo=g.verteilerId?(getVerteilerName(g)||'Zugewiesen'):'Nicht zugewiesen';
+    const verteilerInfo=g.verteilerId?(getVerteilerName(g,{full:true})||'Zugewiesen'):'Nicht zugewiesen';
     let metaText=`Datum: ${new Date().toLocaleDateString('de-DE')} · Stückzahl: ${g.stueckzahl||0} · Verteiler: ${verteilerInfo}`;
     if(g.hinweise?.length) metaText+=` · Hinweise: ${g.hinweise.map(h=>h.text||h).join(', ')}`;
     pdf.text(metaText,margin,_s5H?margin+11:margin+8,{maxWidth:usableW});
