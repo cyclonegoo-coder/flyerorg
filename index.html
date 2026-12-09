@@ -902,7 +902,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v350 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v351 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -6364,7 +6364,11 @@ function _downscaleCanvas(src,targetW){
   return dst;
 }
 
-async function renderGebietCanvas(coords,targetW=1600){
+// targetW steuert die Zoomwahl (und damit die Kachelanzahl),
+// maxOutW die Ausgabebreite. maxOutW > targetW behält die höhere Auflösung
+// der Renderstufe, statt sie wegzuwerfen.
+async function renderGebietCanvas(coords,targetW=1600,maxOutW){
+  const outW=maxOutW||targetW;
   const bounds=L.latLngBounds(coords.map(c=>[c[0],c[1]]));
   const padded=bounds.pad(0.01);
   // Höchste Zoomstufe, deren Breite noch unter targetW bleibt
@@ -6407,14 +6411,14 @@ async function renderGebietCanvas(coords,targetW=1600){
   await Promise.all(proms);
   // Polygon zeichnen — Strichstärke mitskalieren, damit sie nach dem
   // Herunterrechnen wieder 3 px entspricht
-  const scale=Math.max(1,pxW/targetW);
+  const scale=Math.max(1,pxW/outW);
   ctx.beginPath();
   coords.forEach((c,i)=>{
     const px=_lng2x(c[1],zoom)-pxL,py=_lat2y(c[0],zoom)-pxT;
     i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
   });
   ctx.closePath();ctx.strokeStyle='#222';ctx.lineWidth=3*scale;ctx.lineJoin='round';ctx.stroke();
-  return _downscaleCanvas(canvas,targetW);
+  return _downscaleCanvas(canvas,outW);
 }
 
 // ── Einzelnes Gebiet als PDF exportieren ──
@@ -6426,7 +6430,7 @@ async function exportGebietPDF(gebietId){
   const ok=await appConfirm('📄 PDF erstellen',`Gebietskarte für „${g.name}" als PDF exportieren?`,'PDF erstellen','Abbrechen');
   if(!ok)return;
   toast('📄 PDF wird erstellt...');
-  const canvas=await renderGebietCanvas(coords);
+  const canvas=await renderGebietCanvas(coords,1600,2400);
   const {jsPDF}=window.jspdf;
   const imgRatio=canvas.width/canvas.height;
   const orient=imgRatio>1?'landscape':'portrait';
@@ -6451,7 +6455,7 @@ async function exportGebietPDF(gebietId){
   let imgW=usableW, imgH=usableW/imgRatio;
   if(imgH>availH){imgH=availH;imgW=availH*imgRatio;}
   const imgX=margin+(usableW-imgW)/2;
-  pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',imgX,imgY,imgW,imgH);
+  pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',imgX,imgY,imgW,imgH);
   pdf.save(`${g.name.replace(/[^a-zA-ZäöüÄÖÜß0-9 _-]/g,'')}.pdf`);
   toast('✅ PDF erstellt!');
 }
@@ -8429,7 +8433,7 @@ async function ksDownloadGebietPdf(gebietId){
     const g=getG(gebietId);
     const coords=kmlP[gebietId];
     if(!g||!coords||coords.length<3){toast('⚠️ Kein Polygon vorhanden');return;}
-    const canvas=await renderGebietCanvas(coords);
+    const canvas=await renderGebietCanvas(coords,1600,2400);
     const {jsPDF}=window.jspdf;
     const imgRatio=canvas.width/canvas.height;
     const orient=imgRatio>1?'landscape':'portrait';
@@ -8451,7 +8455,7 @@ async function ksDownloadGebietPdf(gebietId){
     let imgW=usableW, imgH=usableW/imgRatio;
     if(imgH>availH){imgH=availH;imgW=availH*imgRatio;}
     const imgX=margin+(usableW-imgW)/2;
-    pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',imgX,imgY,imgW,imgH);
+    pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',imgX,imgY,imgW,imgH);
     pdf.save(`${g.name.replace(/[^a-zA-ZäöüÄÖÜß0-9 _-]/g,'')}.pdf`);
     btn.innerHTML='✅ PDF heruntergeladen';
     btn.style.background='rgba(52,199,89,.1)';
