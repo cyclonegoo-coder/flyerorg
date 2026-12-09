@@ -196,9 +196,9 @@ header{min-height:60px;background:rgba(242,242,247,0.88);backdrop-filter:saturat
 .g-list::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
 .g-list::-webkit-scrollbar-thumb:hover{background:var(--text4)}
 .g-search-wrap{padding:4px 7px 2px;display:flex;flex-direction:column;gap:4px}
-.g-search{width:100%;padding:6px 10px 6px 28px;border:1px solid var(--sep);border-radius:var(--r8);font-size:.78rem;background:var(--surface2);outline:none;transition:border-color .15s}
+.g-search{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--sep);border-radius:var(--r8);font-size:.78rem;background:var(--surface2);outline:none;transition:border-color .15s}
 .g-search:focus{border-color:var(--blue)}
-.g-search-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--text4);pointer-events:none}
+.g-search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:.72rem;line-height:1;color:var(--text4);pointer-events:none}
 .g-filter-row{display:flex;gap:3px;flex-wrap:wrap}
 .g-filter-btn{font-size:.62rem;font-weight:600;padding:3px 8px;border-radius:10px;border:1px solid var(--sep);background:var(--surface2);color:var(--text3);cursor:pointer;transition:all .12s;white-space:nowrap}
 .g-filter-btn.active{border-color:var(--blue);background:rgba(0,158,224,.1);color:var(--blue)}
@@ -336,6 +336,8 @@ textarea{min-height:68px}
 .rm-item.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .rm-item:active{transform:translate(-50%,-50%) scale(.88)!important;background:var(--blue);border-color:var(--blue)}
 .rm-item.danger:active{background:#e53935;border-color:#e53935}
+.rm-item.current{background:#e8f5e9;border-color:#34c759;box-shadow:0 3px 14px rgba(52,199,89,.35)}
+.rm-item.current .rm-lbl{color:#1b5e20}
 .rm-lbl{position:absolute;top:62px;font-size:.6rem;white-space:nowrap;color:#333;font-weight:700;pointer-events:none;text-align:center;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 4px #fff}
 @media(hover:hover){.rm-item:hover{transform:translate(-50%,-50%) scale(1.12)!important;background:var(--blue);border-color:var(--blue);color:#fff}.rm-item.danger:hover{background:#e53935;border-color:#e53935;color:#fff}}
 
@@ -900,7 +902,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v345 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v348 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -7921,7 +7923,10 @@ async function doSetSt(id,s,statusLabels,istStueck){
   if(istStueck!==null)g.ist_stueck=istStueck;
   const col=getGebietFarbe(g);
   if(layers[id])layers[id].setStyle({fillColor:col.f,color:col.s,fillOpacity:.6});
-  renderList();renderStats();openDetail(id);
+  renderList();renderStats();
+  // Detail-Panel nur aktualisieren wenn es für dieses Gebiet offen ist
+  // (sonst springt es beim Status-Wechsel aus dem Kreismenü unerwartet auf)
+  if(selId===id) openDetail(id);
   logAction('status',`Status: ${statusLabels[altStatus]||altStatus} → ${statusLabels[s]||s}${istStueck!==null?' ('+istStueck+' Plakate)':''}`,id,g.name);
   let kampId = curKampagne?.id || null;
   if (!kampId || curKampagne?._local) {
@@ -9073,6 +9078,7 @@ function showRadialMenu(gebietId,screenX,screenY){
   items.push({icon:'ℹ️',label:'Details',fn:()=>{closeRadialMenu();selGebiet(gebietId);}});
   if(canAdmin) items.push({icon:'📦',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}});
   if(canAdmin) items.push({icon:'👤',label:'Verteiler',fn:()=>{closeRadialMenu();rmQuickVerteiler(gebietId);}});
+  if(_rmStatusRechte(gebietId).darf) items.push({icon:_rmStatusIcon(g.status),label:'Status',fn:()=>rmShowStatusSub(gebietId,wrap,ctr)});
   items.push({icon:'📄',label:'PDF',fn:()=>{closeRadialMenu();exportGebietPDF(gebietId);}});
   if(canAdmin) items.push({icon:'✏️',label:'Name',fn:()=>{closeRadialMenu();popupRenameGebiet(gebietId);}});
   if(canEdit||canAdmin) items.push({icon:'📐',label:'Geo',fn:()=>rmShowGeoSub(gebietId,wrap,ctr)});
@@ -9082,6 +9088,49 @@ function showRadialMenu(gebietId,screenX,screenY){
   ov.appendChild(wrap);
   document.body.appendChild(ov);
   requestAnimationFrame(()=>ov.classList.add('open'));
+}
+
+// ── Status im Kreismenü ──
+// Darf der aktuelle Nutzer den Status dieses Gebiets setzen?
+function _rmStatusRechte(gebietId){
+  const g=getG(gebietId);
+  if(!g) return {darf:false,isM:false};
+  // In der Grundzuweisung gibt es keinen Verteil-Status
+  if(curKampagne?.ist_basis) return {darf:false,isM:false};
+  const isAdmin=curRole==='admin';
+  const isM=(istVerwalterOderKreisverwalter()&&verwalterHatGebietZugriff(gebietId))||isAdmin;
+  const isV=g.verteilerId&&String(g.verteilerId)===String(currentUser?.id);
+  return {darf:isM||isV,isM};
+}
+// Icon passend zum aktuellen Status
+function _rmStatusIcon(status){
+  return {offen:'⚪',zugeteilt:'🟠',fertig:'✅'}[status]||'⚪';
+}
+// Status-Unterring anzeigen
+function rmShowStatusSub(gebietId,wrap,ctr){
+  const g=getG(gebietId);if(!g)return;
+  const {darf,isM}=_rmStatusRechte(gebietId);
+  if(!darf){toast('⚠️ Keine Berechtigung für Status-Änderung');return;}
+
+  ctr.innerHTML=`<div class="rm-name">Status</div><div class="rm-meta">${sl(g.status)}</div><div class="rm-back" onclick="event.stopPropagation();rmShowMain('${gebietId}')">← Zurück</div>`;
+
+  const mk=(status,icon,label)=>({
+    icon:(g.status===status?'✓':icon),
+    label,
+    current:g.status===status,
+    fn:()=>{
+      if(g.status===status){toast('ℹ️ Status ist bereits „'+sl(status)+'"');return;}
+      closeRadialMenu();
+      setSt(gebietId,status);
+    }
+  });
+
+  const items=[];
+  items.push(mk('offen','⚪','Nicht zugestellt'));
+  if(isM) items.push(mk('zugeteilt','🟠','Zugestellt'));
+  items.push(mk('fertig','✅','Verteilt'));
+
+  _rmRenderRing(wrap,items,105);
 }
 
 function rmQuickVerteiler(gebietId){
@@ -9099,12 +9148,15 @@ function rmQuickVerteiler(gebietId){
 function _rmRenderRing(wrap,items,R){
   // Remove old items
   wrap.querySelectorAll('.rm-item').forEach(el=>el.remove());
+  // Radius vergrößern wenn viele Einträge, damit sie sich nicht berühren
+  const maxR=Math.min(window.innerWidth,window.innerHeight)/2-62;
+  if(items.length>7) R=Math.min(R+18,Math.max(R,maxR));
   const step=2*Math.PI/items.length;
   const start=-Math.PI/2;
   items.forEach((it,i)=>{
     const a=start+i*step;
     const el=document.createElement('div');
-    el.className='rm-item'+(it.danger?' danger':'');
+    el.className='rm-item'+(it.danger?' danger':'')+(it.current?' current':'');
     el.innerHTML=it.icon+`<span class="rm-lbl">${it.label}</span>`;
     el.style.left=Math.cos(a)*R+'px';
     el.style.top=Math.sin(a)*R+'px';
@@ -9151,6 +9203,7 @@ function rmShowMain(gebietId){
   items.push({icon:'ℹ️',label:'Details',fn:()=>{closeRadialMenu();selGebiet(gebietId);}});
   if(canAdmin) items.push({icon:'📦',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}});
   if(canAdmin) items.push({icon:'👤',label:'Verteiler',fn:()=>{closeRadialMenu();rmQuickVerteiler(gebietId);}});
+  if(_rmStatusRechte(gebietId).darf) items.push({icon:_rmStatusIcon(g.status),label:'Status',fn:()=>rmShowStatusSub(gebietId,wrap,ctr)});
   items.push({icon:'📄',label:'PDF',fn:()=>{closeRadialMenu();exportGebietPDF(gebietId);}});
   if(canAdmin) items.push({icon:'✏️',label:'Name',fn:()=>{closeRadialMenu();popupRenameGebiet(gebietId);}});
   if(canEdit||canAdmin) items.push({icon:'📐',label:'Geo',fn:()=>rmShowGeoSub(gebietId,wrap,ctr)});
@@ -11554,34 +11607,30 @@ const appTours = {
         mobileOnly: true
       },
       {
-        title: 'Regionen-Filter',
-        text: 'Mit diesen Pillen wechselst du zwischen den Regionen. „Alle" zeigt dir alles auf einmal.',
-        target: '#regionPills',
-        desktopOnly: true
-      },
-      {
         title: 'Statistiken',
         text: 'Gesamt, Verteilt und Offen auf einen Blick — immer bezogen auf den aktuellen Filter.',
         target: '.stats',
         mobileTarget: '.mob-nav-stats'
       },
       {
-        title: 'Die Gebietsliste',
-        text: 'Hier stehen alle Gebiete des aktuellen Filters. Tippe eins an, um es auf der Karte zu zentrieren und die Details zu öffnen.',
-        target: '#gebietList',
+        title: 'Die Seitenleiste',
+        text: 'Am Rechner findest du links Regionen-Filter, Suche und die Gebietsliste. Am Handy arbeitest du stattdessen direkt auf der Karte — dort geht alles genauso.',
+        target: '#sidebar',
         desktopOnly: true,
         setup: () => { _tourScrollList(); }
       },
       {
-        title: 'Suche & Filter',
-        text: 'Über die Suche findest du ein Gebiet nach Namen. Die Filter darunter zeigen nur Gebiete mit bestimmtem Status.',
-        target: '.g-search-wrap',
-        desktopOnly: true
+        title: 'Die Karte',
+        text: 'Hier spielt sich das Meiste ab. Gebiete erscheinen als farbige Flächen: Rot = Verteiler fehlt, Grau = nicht zugestellt, Orange = offen, Grün = verteilt.',
+        target: '#map'
       },
       {
-        title: 'Die Karte',
-        text: 'Gebiete erscheinen als farbige Flächen. Die Farbe zeigt den Status: Rot = Verteiler fehlt, Grau = nicht zugestellt, Orange = offen, Grün = verteilt.',
-        target: '#map'
+        title: 'Alles per Tipp auf die Karte',
+        text: 'Ein Tipp auf ein Gebiet öffnet das Kreismenü — von dort erreichst du jede Funktion. Am Handy ist das dein Hauptweg, eine Seitenleiste brauchst du nicht.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
       },
       {
         title: 'Legende',
@@ -11606,25 +11655,23 @@ const appTours = {
   flyer_verteiler: {
     name: 'Flyer verteilen',
     icon: '📬',
-    desc: 'Gebiet finden, Kreismenü, Status melden',
+    desc: 'Gebiet, Verteilmodus, Anfragen, Status',
     roles: ['admin','kreisverwalter','verwalter','verteiler'],
     steps: [
       {
         title: 'Flyer verteilen 📬',
-        text: 'Diese Tour zeigt dir, wie du dein Gebiet findest, die Unterlagen bekommst und deinen Fortschritt meldest.',
+        text: 'Diese Tour zeigt dir alles, was du zum Verteilen brauchst: Gebiet finden, mit GPS mitlaufen, Stückzahl anfragen und Status melden.',
         target: null,
         setup: () => _tourSwitchMode('flyer')
       },
       {
         title: 'Dein Gebiet finden',
-        text: 'In der Liste sind deine Gebiete hervorgehoben. Alternativ tippst du direkt auf der Karte auf die Fläche.',
-        target: '#gebietList',
-        mobileTarget: '#map',
-        setup: () => { _tourScrollList(); }
+        text: 'Tippe auf der Karte direkt auf deine Fläche. Deine eigenen Gebiete sind hervorgehoben — die Farbe zeigt dir den aktuellen Stand.',
+        target: '#map'
       },
       {
         title: 'Das Kreismenü',
-        text: 'So sieht es aus, wenn du ein Gebiet auf der Karte antippst. Von hier erreichst du alle Funktionen für dieses Gebiet. Die Buttons sind hier nur zum Ansehen.',
+        text: 'Ein Tipp auf das Gebiet öffnet dieses Menü. Von hier erreichst du alles zu diesem Gebiet. Die Buttons sind hier nur zum Ansehen.',
         target: null,
         setup: () => _tourOpenRadial(),
         boostSel: '#radialMenu',
@@ -11632,34 +11679,74 @@ const appTours = {
       },
       {
         title: 'Details öffnen',
-        text: 'Über „Details" ℹ️ im Kreismenü öffnest du die vollständige Ansicht mit Auflage, Verteiler, Hinweisen und dem Verteil-Status.',
+        text: 'Über „Details" ℹ️ kommst du in die vollständige Ansicht. Dort findest du alles Weitere — schauen wir sie uns an.',
         target: null,
         setup: () => _tourOpenRadial(),
         boostSel: '#radialMenu',
         teardown: () => closeRadialMenu()
       },
       {
-        title: 'Status melden',
-        text: 'In den Details setzt du den Status: „Offen" = noch nichts gemacht, „Zugestellt" = Flyer erhalten, „Verteilt ✓" = fertig. Melde ehrlich und zeitnah — alle anderen sehen den Stand.',
+        title: '🚶 Verteilen starten',
+        text: 'Der wichtigste Knopf: Er startet den Verteilmodus mit GPS. Die App zeichnet deinen Weg auf, damit du siehst, welche Straßen du schon hattest.',
+        target: '#detailPanel',
+        setup: () => _tourOpenDetail(),
+        teardown: () => _tourCloseDetail()
+      },
+      {
+        title: 'Unterwegs im Verteilmodus',
+        text: 'Eine Vollbildkarte zeigt deine Position und den zurückgelegten Weg. Oben läuft die Zeit mit. Verlässt du dein Gebiet, warnt dich die App.',
         target: null
       },
       {
-        title: 'Unterlagen fürs Laufen',
-        text: 'Über „PDF" 📄 im Kreismenü bekommst du eine Gebietskarte zum Ausdrucken oder Mitnehmen aufs Handy.',
+        title: 'Die Knöpfe unterwegs',
+        text: '📍 zentriert die Karte auf dich, ⏸ pausiert (z. B. für eine Pause), und „✓ Fertig" beendet das Verteilen und setzt dein Gebiet automatisch auf „Verteilt".',
+        target: null
+      },
+      {
+        title: 'Zu wenig Flyer? 📦',
+        text: 'Über „Stückzahl" 📦 in den Details beantragst du eine andere Auflage. Du gibst die neue Zahl und einen kurzen Grund an — dein Verwalter bekommt sofort eine Nachricht.',
+        target: '#detailPanel',
+        setup: () => _tourOpenDetail(),
+        teardown: () => _tourCloseDetail()
+      },
+      {
+        title: 'Gebiet abgeben 🔄',
+        text: 'Schaffst du ein Gebiet doch nicht, stellst du über „Abgeben" eine Anfrage. Erst wenn der Verwalter zustimmt, wird es wieder frei — du bleibst also nicht einfach hängen.',
+        target: '#detailPanel',
+        setup: () => _tourOpenDetail(),
+        teardown: () => _tourCloseDetail()
+      },
+      {
+        title: 'Gebiet übernehmen 🙋',
+        text: 'Umgekehrt: Bei einem Gebiet ohne Verteiler kannst du dich selbst melden. Nach Freigabe durch den Verwalter gehört es dir.',
+        target: null
+      },
+      {
+        title: 'Status melden',
+        text: 'Am schnellsten über „Status" im Kreismenü: ⚪ Nicht zugestellt, 🟠 Zugestellt, ✅ Verteilt. Der aktuelle Stand ist grün markiert. Beendest du den Verteilmodus mit „Fertig", passiert das automatisch.',
+        target: null,
+        setup: () => _tourOpenRadialStatus(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Hinweise & Kontakt',
+        text: 'In den Details kannst du Hinweise zum Gebiet hinterlassen — etwa bissige Hunde oder unzugängliche Häuser. Darunter stehen die Kontakte mit 📞 und 💬 zum Direktanruf.',
+        target: '#detailPanel',
+        setup: () => _tourOpenDetail(),
+        teardown: () => _tourCloseDetail()
+      },
+      {
+        title: 'Karte für unterwegs 📄',
+        text: 'Über „PDF" 📄 bekommst du eine Gebietskarte zum Ausdrucken oder Speichern — praktisch, falls unterwegs das Netz wegbricht.',
         target: null,
         setup: () => _tourOpenRadial(),
         boostSel: '#radialMenu',
         teardown: () => closeRadialMenu()
       },
       {
-        title: 'Fortschritt im Blick',
-        text: 'Der Fortschrittsbalken zeigt, wie viel von der Kampagne schon verteilt ist. Deine Meldungen fließen hier direkt ein.',
-        target: '.prog-wrap',
-        desktopOnly: true
-      },
-      {
         title: 'Fertig! ✓',
-        text: 'Das ist der ganze Ablauf: Gebiet finden → PDF holen → laufen → Status auf „Verteilt" setzen. Danke für deinen Einsatz!',
+        text: 'Der ganze Ablauf: Gebiet antippen → „Verteilen starten" → laufen → „✓ Fertig". Alles andere — Stückzahl, Abgabe, Hinweise — läuft über die Details. Danke für deinen Einsatz!',
         target: null
       }
     ]
@@ -11731,6 +11818,12 @@ const appTours = {
         text: 'Das 🆘-Symbol springt direkt zu Gebieten, die noch keinen Verteiler haben. Die Zahl im Badge zeigt, wie viele es sind.',
         target: '#missingVerteilerBtn',
         skipIf: () => document.getElementById('missingVerteilerBtn')?.style.display === 'none'
+      },
+      {
+        title: 'Anfragen bearbeiten 🔔',
+        text: 'Deine Verteiler können Stückzahl-Änderungen beantragen, Gebiete abgeben oder freie Gebiete übernehmen. Unter 🔔 genehmigst oder lehnst du das ab — das Badge zeigt offene Anfragen.',
+        target: '#anfragenBtn',
+        skipIf: () => document.getElementById('anfragenBtn')?.style.display === 'none'
       },
       {
         title: 'Sammel-PDF',
@@ -11841,8 +11934,8 @@ const appTours = {
       },
       {
         title: 'Die Plakatliste',
-        text: 'In der Seitenleiste siehst du alle Standorte mit Status. Über Suche und Filter grenzt du ein, z. B. nur zerstörte Plakate.',
-        target: '#gebietList',
+        text: 'Am Rechner listet die Seitenleiste alle Standorte mit Status; Suche und Filter grenzen ein, z. B. nur zerstörte Plakate. Am Handy tippst du die Nadeln direkt auf der Karte an.',
+        target: '#sidebar',
         desktopOnly: true
       },
       {
@@ -11901,6 +11994,16 @@ function _tourOpenRadial() {
   try { showRadialMenu(id, window.innerWidth / 2, window.innerHeight / 2); } catch(e) { return false; }
   return true;
 }
+// Kreismenü direkt im Status-Untermenü öffnen
+function _tourOpenRadialStatus() {
+  if (!_tourOpenRadial()) return false;
+  const id = _tourDemoGebietId();
+  const ov = document.getElementById('radialMenu');
+  const wrap = ov?.querySelector('.rm-wrap');
+  const ctr = ov?.querySelector('.rm-center');
+  if (wrap && ctr && id) { try { rmShowStatusSub(id, wrap, ctr); } catch(e) {} }
+  return true;
+}
 // Kreismenü direkt im Geo-Untermenü öffnen
 function _tourOpenRadialGeo() {
   if (!_tourOpenRadial()) return false;
@@ -11915,6 +12018,17 @@ function _tourOpenRadialGeo() {
 function _tourScrollList() {
   const el = document.getElementById('gebietList');
   if (el) el.scrollTop = 0;
+}
+// Detail-Panel eines Gebiets öffnen (für Schritte, die dessen Buttons zeigen)
+function _tourOpenDetail() {
+  const id = _tourDemoGebietId();
+  if (!id) return false;
+  try { selGebiet(id); } catch(e) { return false; }
+  return true;
+}
+// Detail-Panel schließen
+function _tourCloseDetail() {
+  try { closeDetail(); } catch(e) {}
 }
 // Ist das Element wirklich sichtbar? (sonst liefert getBoundingClientRect Nullen
 // und der Tooltip landet in der Ecke)
