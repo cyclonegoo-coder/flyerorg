@@ -196,9 +196,8 @@ header{min-height:60px;background:rgba(242,242,247,0.88);backdrop-filter:saturat
 .g-list::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
 .g-list::-webkit-scrollbar-thumb:hover{background:var(--text4)}
 .g-search-wrap{padding:4px 7px 2px;display:flex;flex-direction:column;gap:4px}
-.g-search{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--sep);border-radius:var(--r8);font-size:.78rem;background:var(--surface2);outline:none;transition:border-color .15s}
+.g-search{width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid var(--sep);border-radius:var(--r8);font-size:.78rem;background:var(--surface2);outline:none;transition:border-color .15s}
 .g-search:focus{border-color:var(--blue)}
-.g-search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:.72rem;line-height:1;color:var(--text4);pointer-events:none}
 .g-filter-row{display:flex;flex-direction:column;gap:4px}
 .mein-badge{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.7rem;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.3)}
 .g-filter-grp{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
@@ -650,7 +649,7 @@ textarea{min-height:68px}
       <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
     </div>
     <div class="g-search-wrap">
-      <div style="position:relative"><span class="g-search-icon">🔍</span><input class="g-search" id="gebietSearch" type="text" placeholder="Gebiet suchen…" oninput="renderList()"></div>
+      <input class="g-search" id="gebietSearch" type="text" placeholder="🔍 Gebiet suchen…" oninput="renderList()">
       <div class="g-filter-row" id="gebietFilter"></div>
     </div>
     <div class="g-list" id="gebietList"></div>
@@ -916,7 +915,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v352 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v353 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -12591,7 +12590,7 @@ function switchMode(mode){
   document.getElementById('legendPlakat').style.display=mode==='plakate'?'block':'none';
   // Sidebar label anpassen
   const searchEl=document.getElementById('gebietSearch');
-  if(searchEl) searchEl.placeholder=mode==='plakate'?'Plakat suchen…':'Gebiet suchen…';
+  if(searchEl) searchEl.placeholder=mode==='plakate'?'🔍 Plakat suchen…':'🔍 Gebiet suchen…';
   // Close detail
   closeDetail();
   selPlakatId=null;
