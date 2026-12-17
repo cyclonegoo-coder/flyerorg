@@ -199,7 +199,20 @@ header{min-height:60px;background:rgba(242,242,247,0.88);backdrop-filter:saturat
 .g-search{width:100%;padding:6px 10px 6px 30px;border:1px solid var(--sep);border-radius:var(--r8);font-size:.78rem;background:var(--surface2);outline:none;transition:border-color .15s}
 .g-search:focus{border-color:var(--blue)}
 .g-search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:.72rem;line-height:1;color:var(--text4);pointer-events:none}
-.g-filter-row{display:flex;gap:3px;flex-wrap:wrap}
+.g-filter-row{display:flex;flex-direction:column;gap:4px}
+.mein-badge{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.7rem;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.g-filter-grp{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.g-filter-lbl{font-size:.55rem;font-weight:700;color:var(--text4);text-transform:uppercase;letter-spacing:.3px;min-width:30px}
+.g-filter-btn.g-filter-mine{border-color:var(--blue);color:var(--blue)}
+.g-filter-btn.g-filter-mine.active{background:var(--blue);color:#fff}
+/* Mobile Filterleiste */
+.mob-filter-chips{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mob-filter-chips::-webkit-scrollbar{display:none}
+.mob-filter-sep{flex:0 0 1px;background:var(--sep);margin:2px 4px;align-self:stretch}
+.mob-filter-compact{display:flex;gap:4px;align-items:center}
+.mob-filter-btn{flex:1;min-width:0;font-size:.64rem;font-weight:600;padding:4px 9px;border-radius:10px;border:1px solid var(--sep);background:var(--surface2);color:var(--text3);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+.mob-filter-btn.active{border-color:var(--blue);color:var(--blue);background:rgba(0,158,224,.08)}
+.mob-filter-clear{flex:0 0 auto;font-size:.64rem;padding:4px 8px;border-radius:10px;border:1px solid var(--sep);background:var(--surface2);color:var(--text3);cursor:pointer;font-family:inherit}
 .g-filter-btn{font-size:.62rem;font-weight:600;padding:3px 8px;border-radius:10px;border:1px solid var(--sep);background:var(--surface2);color:var(--text3);cursor:pointer;transition:all .12s;white-space:nowrap}
 .g-filter-btn.active{border-color:var(--blue);background:rgba(0,158,224,.1);color:var(--blue)}
 .g-filter-btn .g-filter-cnt{font-size:.55rem;margin-left:2px;opacity:.7}
@@ -617,6 +630,7 @@ textarea{min-height:68px}
     <span class="mob-stat" id="mobStatPlakat" style="color:var(--text2);display:none">–</span>
     <button id="mobBulkAbh" onclick="bulkAbhaengen()" style="display:none;margin-left:auto;padding:2px 8px;border:1px solid #9c27b0;border-radius:12px;background:rgba(156,39,176,.1);color:#9c27b0;font-size:.62rem;font-weight:600;cursor:pointer;white-space:nowrap">✓ Alle abhängen</button>
   </div>
+  <div id="mobFilterRow"></div>
 </div>
 
 <div class="app-body" id="appBody" style="display:none">
@@ -902,7 +916,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v351 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v352 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -6214,10 +6228,11 @@ function renderGrenzen(){
   grenzenLayer.addTo(map);
 }
 
-let regionLayers={},lkLayers={},gvLayers={};
+let regionLayers={},lkLayers={},gvLayers={},meinMarkers=[];
 function drawPolygons(skipZoom){
   if(!map) return;
   Object.values(layers).forEach(l=>map.removeLayer(l));layers={};
+  meinMarkers.forEach(m=>map.removeLayer(m));meinMarkers=[];
   // LK-Polygone (Umriss, nur wenn >1 LK oder kein spezifischer LK gewählt)
   Object.values(lkLayers).forEach(l=>map.removeLayer(l));lkLayers={};
   if(curMode==='flyer'){
@@ -6269,7 +6284,26 @@ function drawPolygons(skipZoom){
     const c=getCoords(rKey,idx,rObj?rObj.gebiete.length:1,g.id);
     const col=getGebietFarbe(g);
     const hideGeb=curMode==='plakate'&&!_gebieteVisible;
-    const poly=L.polygon(c,{color:col.s,fillColor:col.f,fillOpacity:hideGeb?0:.35,opacity:hideGeb?0:1,weight:2}).addTo(map);
+    // Eigene Gebiete hervorheben: kräftigerer Rand (Farbe bleibt statusabhängig)
+    const mein=istMeinGebiet(g)&&curMode==='flyer';
+    // Bei aktivem Filter nicht passende Gebiete abblenden statt ausblenden,
+    // damit die Umgebung als Orientierung erhalten bleibt
+    const dim=curMode==='flyer'&&gfAktiv()&&!gfMatch(g);
+    const poly=L.polygon(c,{
+      color:col.s,fillColor:col.f,
+      fillOpacity:hideGeb?0:(dim?.06:.35),
+      opacity:hideGeb?0:(dim?.25:1),
+      weight:mein?4:2
+    }).addTo(map);
+    // …zusätzlich ein 👤-Marker in der Flächenmitte
+    if(mein&&!hideGeb&&!dim){
+      const mc=poly.getBounds().getCenter();
+      const mm=L.marker(mc,{
+        icon:L.divIcon({className:'',html:'<div class="mein-badge">👤</div>',iconSize:[22,22],iconAnchor:[11,11]}),
+        interactive:false,keyboard:false,zIndexOffset:500
+      }).addTo(map);
+      meinMarkers.push(mm);
+    }
     // Radial menu replaces popup — no bindPopup needed
     let _msPolyTimer=null,_msJustStarted=false,_msDownPos=null;
     poly.on('mousedown',(e)=>{
@@ -7159,33 +7193,134 @@ function switchGV(id){curGV=id;if(id!=='alle'){const gv=gebietsverbaende[id];if(
 function switchReg(id){curReg=id;if(id!=='alle'){const r=regionen[id];if(r){if(curGV==='alle'&&r.gebietsverband_id)curGV=r.gebietsverband_id;const lk=regionGetLkId(r);if(lk&&curLK==='alle')curLK=lk;}}selId=null;closeDetail();renderBreadcrumb();renderList();renderStats();drawPolygons();showDrawToolbar();if(curMode==='plakate')drawPlakatMarkers();}
 
 function getAllGebiete(){return Object.values(regionen).flatMap(r=>r.gebiete)}
-let gListFilter='alle';
-function setGFilter(f){gListFilter=f;renderList();}
+// Zwei unabhängige Filter-Dimensionen, UND-verknüpft.
+// Dadurch sind auch Kombinationen erreichbar, die vorher fehlten —
+// etwa „zugewiesen, aber noch nicht zugestellt".
+let gfWho='alle';     // alle | meine | zugewiesen | frei
+let gfStand='alle';   // alle | offen | zugeteilt | fertig
+function setGfWho(v){gfWho=(gfWho===v&&v!=='alle')?'alle':v;renderList();drawPolygons(true);}
+function setGfStand(v){gfStand=(gfStand===v&&v!=='alle')?'alle':v;renderList();drawPolygons(true);}
+function gfReset(){gfWho='alle';gfStand='alle';renderList();drawPolygons(true);}
+function gfAktiv(){return gfWho!=='alle'||gfStand!=='alle';}
+// Kurzfassung des aktiven Filters für den Mobil-Knopf
+function gfLabel(){
+  if(!gfAktiv()) return 'Alle Gebiete';
+  const w={meine:'👤 Meine',zugewiesen:'👥 Zugewiesen',frei:'⚠️ Ohne Verteiler'}[gfWho];
+  const s={offen:'Nicht zugestellt',zugeteilt:'Zugestellt',fertig:'Verteilt'}[gfStand];
+  return [w,s].filter(Boolean).join(' · ');
+}
+// Passt ein Gebiet auf die aktuelle Filterkombination?
+function gfMatch(g){
+  if(gfWho==='meine'&&!istMeinGebiet(g)) return false;
+  if(gfWho==='zugewiesen'&&!g.verteilerId) return false;
+  if(gfWho==='frei'&&g.verteilerId) return false;
+  if(gfStand!=='alle'&&g.status!==gfStand) return false;
+  return true;
+}
+// Filterleiste rendern: Desktop immer zweireihig in der Sidebar,
+// mobil je nach Rolle Chip-Reihe (Verteiler) oder Knopf + Blatt (Verwalter)
+function renderGebietFilter(cWho,cStand){
+  const whoDefs=[['alle','Alle'],['meine','👤 Meine'],['zugewiesen','👥 Zugewiesen'],['frei','⚠️ Ohne Verteiler']];
+  const standDefs=[['alle','Alle'],['offen','Nicht zugestellt'],['zugeteilt','Zugestellt'],['fertig','Verteilt']];
+  const btn=(grp,k,l,cnt,act)=>
+    `<button class="g-filter-btn${act?' active':''}${k==='meine'?' g-filter-mine':''}" `+
+    `onclick="${grp==='who'?'setGfWho':'setGfStand'}('${k}')">${l}`+
+    (cnt!==undefined?`<span class="g-filter-cnt">${cnt}</span>`:'')+`</button>`;
+
+  const whoHtml=whoDefs.filter(([k])=>k==='alle'||cWho[k]>0)
+    .map(([k,l])=>btn('who',k,l,cWho[k],gfWho===k)).join('');
+  const standHtml=standDefs.filter(([k])=>k==='alle'||cStand[k]>0)
+    .map(([k,l])=>btn('stand',k,l,cStand[k],gfStand===k)).join('');
+
+  // Desktop-Sidebar
+  const fEl=document.getElementById('gebietFilter');
+  if(fEl) fEl.innerHTML=
+    `<div class="g-filter-grp"><span class="g-filter-lbl">Wer</span>${whoHtml}</div>`+
+    `<div class="g-filter-grp"><span class="g-filter-lbl">Stand</span>${standHtml}</div>`;
+
+  // Mobile Leiste
+  const mEl=document.getElementById('mobFilterRow');
+  if(mEl){
+    const istVerteiler=curRole==='verteiler';
+    if(istVerteiler){
+      // Chip-Reihe: beide Gruppen hintereinander, horizontal scrollbar
+      mEl.className='mob-filter-chips';
+      mEl.innerHTML=whoHtml+`<span class="mob-filter-sep"></span>`+standHtml;
+    } else {
+      // Kompakter Knopf, öffnet das Filterblatt
+      mEl.className='mob-filter-compact';
+      mEl.innerHTML=`<button class="mob-filter-btn${gfAktiv()?' active':''}" onclick="openFilterSheet()">`+
+        `<span>⚙︎ ${gfLabel()}</span></button>`+
+        (gfAktiv()?`<button class="mob-filter-clear" onclick="gfReset()">✕</button>`:'');
+    }
+  }
+  // Offenes Filterblatt mitaktualisieren
+  const sheet=document.getElementById('filterSheetBody');
+  if(sheet) sheet.innerHTML=
+    `<div class="g-filter-grp"><span class="g-filter-lbl">Wer</span>${whoHtml}</div>`+
+    `<div class="g-filter-grp"><span class="g-filter-lbl">Stand</span>${standHtml}</div>`;
+}
+
+// Filterblatt (mobil, für Verwalter)
+function openFilterSheet(){
+  closeFilterSheet();
+  const ov=document.createElement('div');
+  ov.className='modal-ov open';ov.id='filterSheetOv';
+  ov.onclick=e=>{if(e.target===ov)closeFilterSheet();};
+  ov.innerHTML=`<div class="modal" style="max-width:420px">
+    <div class="m-handle"></div>
+    <div class="m-title">Gebiete filtern</div>
+    <div id="filterSheetBody" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="m-actions" style="margin-top:12px">
+      <button class="btn btn-g" onclick="gfReset()">Zurücksetzen</button>
+      <button class="btn btn-p" style="flex:1" onclick="closeFilterSheet()">Fertig</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  renderList();
+}
+function closeFilterSheet(){document.getElementById('filterSheetOv')?.remove();}
+
+// Gehört das Gebiet dem angemeldeten Nutzer?
+function istMeinGebiet(g){
+  return !!(g?.verteilerId&&currentUser?.id&&String(g.verteilerId)===String(currentUser.id));
+}
+// Alle eigenen Gebiete — bewusst über ALLE Regionen hinweg, damit man sie
+// auch findet wenn sie in verschiedenen Regionen/Verbänden liegen
+function getMeineGebiete(){
+  return getAllGebiete().filter(istMeinGebiet);
+}
+
 function renderList(){
-  if(curMode==='plakate'){renderListPlakate();return;}
+  if(curMode==='plakate'){
+    // Gebiets-Filterleiste im Plakat-Modus leeren, sonst bleiben alte Chips stehen
+    const _m=document.getElementById('mobFilterRow');
+    if(_m){_m.innerHTML='';_m.className='';}
+    renderListPlakate();return;
+  }
   const allGs=getVisibleGebiete();
   // Suchfilter
   const q=(document.getElementById('gebietSearch')?.value||'').toLowerCase().trim();
   const filtered=q?allGs.filter(g=>g.name.toLowerCase().includes(q)):allGs;
-  // Status-Zähler für Filter-Buttons
-  const counts={alle:filtered.length,offen:0,zugeteilt:0,fertig:0,problem:0,kein_verteiler:0};
-  filtered.forEach(g=>{
-    counts[g.status]=(counts[g.status]||0)+1;
-    if(!g.verteilerId) counts.kein_verteiler=(counts.kein_verteiler||0)+1;
-    if(curRole==='verteiler'&&!g.verteilerId) counts.problem=(counts.problem||0)+1;
-  });
-  // Filter-Buttons rendern
-  const fEl=document.getElementById('gebietFilter');
-  if(fEl) fEl.innerHTML=[
-    ['alle','Alle'],['offen','Offen'],['zugeteilt','Zugestellt'],['fertig','Verteilt'],['kein_verteiler','⚠️ Verteiler fehlt']
-  ].filter(([k])=>k==='alle'||counts[k]>0).map(([k,l])=>
-    `<button class="g-filter-btn${gListFilter===k?' active':''}" onclick="setGFilter('${k}')">${l}<span class="g-filter-cnt">${counts[k]||0}</span></button>`
-  ).join('')+(counts.problem>0?`<button class="g-filter-btn${gListFilter==='problem'?' active':''}" onclick="setGFilter('problem')">🆘<span class="g-filter-cnt">${counts.problem}</span></button>`:'');
-  // Status-Filter anwenden
-  let gs=filtered;
-  if(gListFilter==='kein_verteiler') gs=gs.filter(g=>!g.verteilerId);
-  else if(gListFilter==='problem') gs=gs.filter(g=>curRole==='verteiler'&&!g.verteilerId);
-  else if(gListFilter!=='alle') gs=gs.filter(g=>g.status===gListFilter);
+  // Grundmenge: bei „Meine" über ALLE Regionen hinweg, damit eigene Gebiete
+  // auch gefunden werden wenn sie in verschiedenen Regionen liegen
+  const basis=gfWho==='meine'
+    ? (q?getMeineGebiete().filter(g=>g.name.toLowerCase().includes(q)):getMeineGebiete())
+    : filtered;
+  // Zähler je Filterknopf (jeweils unabhängig von der anderen Gruppe)
+  const meineAlle=getMeineGebiete();
+  const cWho={
+    alle:filtered.length,
+    meine:(q?meineAlle.filter(g=>g.name.toLowerCase().includes(q)):meineAlle).length,
+    zugewiesen:filtered.filter(g=>g.verteilerId).length,
+    frei:filtered.filter(g=>!g.verteilerId).length,
+  };
+  const cStand={alle:basis.length,offen:0,zugeteilt:0,fertig:0};
+  basis.forEach(g=>{ if(cStand[g.status]!==undefined) cStand[g.status]++; });
+
+  renderGebietFilter(cWho,cStand);
+
+  // Beide Filter anwenden
+  const gs=basis.filter(gfMatch);
   // Gruppierung nach Region (wenn >15 Gebiete und keine spez. Region gewählt)
   const useGroups=gs.length>15&&curReg==='alle';
   if(useGroups){
@@ -9139,9 +9274,10 @@ function showRadialMenu(gebietId,screenX,screenY){
   // Items
   const items=[];
   items.push({icon:'ℹ️',label:'Details',fn:()=>{closeRadialMenu();selGebiet(gebietId);}});
-  if(canAdmin) items.push({icon:'📦',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}});
+  { const it=_rmAuflageItem(gebietId,canAdmin); if(it) items.push(it); }
   if(canAdmin) items.push({icon:'👤',label:'Verteiler',fn:()=>{closeRadialMenu();rmQuickVerteiler(gebietId);}});
   if(_rmStatusRechte(gebietId).darf) items.push({icon:_rmStatusIcon(g.status),label:'Status',fn:()=>rmShowStatusSub(gebietId,wrap,ctr)});
+  { const it=_rmAnfrageItem(gebietId); if(it) items.push(it); }
   items.push({icon:'📄',label:'PDF',fn:()=>{closeRadialMenu();exportGebietPDF(gebietId);}});
   if(canAdmin) items.push({icon:'✏️',label:'Name',fn:()=>{closeRadialMenu();popupRenameGebiet(gebietId);}});
   if(canEdit||canAdmin) items.push({icon:'📐',label:'Geo',fn:()=>rmShowGeoSub(gebietId,wrap,ctr)});
@@ -9151,6 +9287,31 @@ function showRadialMenu(gebietId,screenX,screenY){
   ov.appendChild(wrap);
   document.body.appendChild(ov);
   requestAnimationFrame(()=>ov.classList.add('open'));
+}
+
+// ── Verteiler-Aktionen im Kreismenü ──
+// Liefert den passenden Eintrag: Auflage ändern (Verwalter) bzw. anfragen (Verteiler)
+function _rmAuflageItem(gebietId,canAdmin){
+  const g=getG(gebietId);if(!g)return null;
+  if(canAdmin) return {icon:'\ud83d\udce6',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}};
+  if(istMeinGebiet(g)) return {icon:'\ud83d\udce6',label:'Auflage anfragen',fn:()=>{closeRadialMenu();openModal(gebietId);}};
+  return null;
+}
+// Übernehmen (freies Gebiet) bzw. Abgeben (eigenes Gebiet) — schließen sich aus
+function _rmAnfrageItem(gebietId){
+  const g=getG(gebietId);if(!g)return null;
+  if(curRole!=='verteiler') return null;
+  if(!g.verteilerId){
+    const offen=alleAnfragen.some(a=>a.gebiet_id===gebietId&&a.user_id===currentUser?.id&&a.typ==='uebernahme');
+    if(offen) return {icon:'\u23f3',label:'Angefragt',fn:()=>{toast('\u23f3 \u00dcbernahme bereits angefragt');}};
+    return {icon:'\ud83d\ude4b',label:'\u00dcbernehmen',fn:()=>{closeRadialMenu();sendeUebernahmeAnfrage(gebietId);}};
+  }
+  if(istMeinGebiet(g)){
+    const offen=alleAnfragen.some(a=>a.gebiet_id===gebietId&&a.user_id===currentUser?.id&&a.typ==='abgabe'&&a.status==='offen');
+    if(offen) return {icon:'\u23f3',label:'Abgabe l\u00e4uft',fn:()=>{toast('\u23f3 Abgabe bereits angefragt');}};
+    return {icon:'\ud83d\udd04',label:'Abgeben',fn:()=>{closeRadialMenu();sendeAbgabeAnfrage(gebietId);}};
+  }
+  return null;
 }
 
 // ── Status im Kreismenü ──
@@ -9264,9 +9425,10 @@ function rmShowMain(gebietId){
   const canAdmin=curRole==='admin'||(istVerwalterOderKreisverwalter()&&verwalterHatGebietZugriff(gebietId));
   const items=[];
   items.push({icon:'ℹ️',label:'Details',fn:()=>{closeRadialMenu();selGebiet(gebietId);}});
-  if(canAdmin) items.push({icon:'📦',label:'Auflage',fn:()=>{closeRadialMenu();rmQuickStueck(gebietId);}});
+  { const it=_rmAuflageItem(gebietId,canAdmin); if(it) items.push(it); }
   if(canAdmin) items.push({icon:'👤',label:'Verteiler',fn:()=>{closeRadialMenu();rmQuickVerteiler(gebietId);}});
   if(_rmStatusRechte(gebietId).darf) items.push({icon:_rmStatusIcon(g.status),label:'Status',fn:()=>rmShowStatusSub(gebietId,wrap,ctr)});
+  { const it=_rmAnfrageItem(gebietId); if(it) items.push(it); }
   items.push({icon:'📄',label:'PDF',fn:()=>{closeRadialMenu();exportGebietPDF(gebietId);}});
   if(canAdmin) items.push({icon:'✏️',label:'Name',fn:()=>{closeRadialMenu();popupRenameGebiet(gebietId);}});
   if(canEdit||canAdmin) items.push({icon:'📐',label:'Geo',fn:()=>rmShowGeoSub(gebietId,wrap,ctr)});
