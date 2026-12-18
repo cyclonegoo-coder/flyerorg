@@ -394,7 +394,7 @@ textarea{min-height:68px}
   .draw-info{left:10px;right:10px;transform:none;white-space:normal;font-size:.72rem;padding:6px 10px;top:auto;bottom:10px;z-index:701}
   /* Step 1: Header overflow menu */
   .mob-overflow{display:block}
-  #bulkPdfBtn,#hierarchyBtn,#manageUsersBtn,#logbuchBtn,#kampagnenBtn,#missingVerteilerBtn{display:none!important}
+  #bulkPdfBtn,#hierarchyBtn,#manageUsersBtn,#logbuchBtn,#kampagnenBtn{display:none!important}
   .user-name,.role-badge{display:none}
   .user-pill{padding:4px;border-radius:50%}
   .h-left{min-width:40px;gap:4px}
@@ -599,7 +599,6 @@ textarea{min-height:68px}
     <button id="manageUsersBtn" onclick="openManageUsersModal()" title="Nutzerverwaltung" style="display:none;background:none;border:none;font-size:1rem;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:var(--r8);transition:color .15s" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--text3)'">👥</button>
     <button id="logbuchBtn" onclick="openLogbuchModal()" title="Logbuch" style="display:none;background:none;border:none;font-size:1rem;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:var(--r8);transition:color .15s" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--text3)'">📋</button>
     <button id="kampagnenBtn" onclick="openKampagnenModal()" title="Kampagnen" style="display:none;background:none;border:none;font-size:1rem;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:var(--r8);transition:color .15s" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--text3)'">⚙️</button>
-    <button id="missingVerteilerBtn" onclick="jumpToMissingVerteiler()" title="Gebiete ohne Verteiler" style="display:none;position:relative;background:none;border:none;font-size:1rem;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:var(--r8);transition:color .15s" onmouseover="this.style.color='var(--orange)'" onmouseout="this.style.color='var(--text3)'">🆘<span id="missingVerteilerBadge" style="display:none;position:absolute;top:-2px;right:-2px;background:var(--orange);color:#fff;font-size:.55rem;font-weight:700;min-width:14px;height:14px;border-radius:7px;align-items:center;justify-content:center;padding:0 3px">0</span></button>
     <!-- Mobile overflow menu (populated by JS based on role) -->
     <div class="mob-overflow" id="mobOverflow">
       <button class="mob-overflow-btn" onclick="toggleOverflowMenu(event)">⋯</button>
@@ -915,7 +914,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v353 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v355 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -5139,7 +5138,6 @@ async function showApp() {
     document.getElementById('bulkPdfBtn').style.display = 'block';
     document.getElementById('logbuchBtn').style.display = 'block';
     document.getElementById('kampagnenBtn').style.display = 'block';
-    document.getElementById('missingVerteilerBtn').style.display = 'inline-block';
   }
   // Anfragen-Glocke für alle Rollen (Admin/Verwalter: offene Anfragen, Verteiler: Rückmeldungen)
   document.getElementById('anfragenBtn').style.display = 'inline-block';
@@ -11879,18 +11877,18 @@ const appTours = {
   flyer_verteiler: {
     name: 'Flyer verteilen',
     icon: '📬',
-    desc: 'Gebiet, Verteilmodus, Anfragen, Status',
+    desc: 'Gebiet, Unterlagen, Anfragen, Status',
     roles: ['admin','kreisverwalter','verwalter','verteiler'],
     steps: [
       {
         title: 'Flyer verteilen 📬',
-        text: 'Diese Tour zeigt dir alles, was du zum Verteilen brauchst: Gebiet finden, mit GPS mitlaufen, Stückzahl anfragen und Status melden.',
+        text: 'Diese Tour zeigt dir den Ablauf: Gebiet finden, Karte ausdrucken, laufen, Status melden. Am Ende gibt es noch eine Zusatzfunktion mit GPS.',
         target: null,
         setup: () => _tourSwitchMode('flyer')
       },
       {
         title: 'Dein Gebiet finden',
-        text: 'Tippe auf der Karte direkt auf deine Fläche. Deine eigenen Gebiete sind hervorgehoben — die Farbe zeigt dir den aktuellen Stand.',
+        text: 'Über den Filter „👤 Meine" siehst du sofort alle Gebiete, die dir zugewiesen sind — auch wenn sie in verschiedenen Regionen liegen. Auf der Karte haben sie einen dicken Rand und ein 👤-Zeichen.',
         target: '#map'
       },
       {
@@ -11902,75 +11900,64 @@ const appTours = {
         teardown: () => closeRadialMenu()
       },
       {
-        title: 'Details öffnen',
-        text: 'Über „Details" ℹ️ kommst du in die vollständige Ansicht. Dort findest du alles Weitere — schauen wir sie uns an.',
+        title: 'Karte ausdrucken 📄',
+        text: 'Das ist der wichtigste Knopf: „PDF" erzeugt eine Gebietskarte mit deinem Namen, der Stückzahl und allen Hinweisen. Ausdrucken oder aufs Handy speichern — damit läufst du los.',
         target: null,
         setup: () => _tourOpenRadial(),
         boostSel: '#radialMenu',
         teardown: () => closeRadialMenu()
       },
       {
-        title: '🚶 Verteilen starten',
-        text: 'Der wichtigste Knopf: Er startet den Verteilmodus mit GPS. Die App zeichnet deinen Weg auf, damit du siehst, welche Straßen du schon hattest.',
-        target: '#detailPanel',
-        setup: () => _tourOpenDetail(),
-        teardown: () => _tourCloseDetail()
-      },
-      {
-        title: 'Unterwegs im Verteilmodus',
-        text: 'Eine Vollbildkarte zeigt deine Position und den zurückgelegten Weg. Oben läuft die Zeit mit. Verlässt du dein Gebiet, warnt dich die App.',
-        target: null
-      },
-      {
-        title: 'Die Knöpfe unterwegs',
-        text: '📍 zentriert die Karte auf dich, ⏸ pausiert (z. B. für eine Pause), und „✓ Fertig" beendet das Verteilen und setzt dein Gebiet automatisch auf „Verteilt".',
-        target: null
-      },
-      {
-        title: 'Zu wenig Flyer? 📦',
-        text: 'Über „Stückzahl" 📦 in den Details beantragst du eine andere Auflage. Du gibst die neue Zahl und einen kurzen Grund an — dein Verwalter bekommt sofort eine Nachricht.',
-        target: '#detailPanel',
-        setup: () => _tourOpenDetail(),
-        teardown: () => _tourCloseDetail()
-      },
-      {
-        title: 'Gebiet abgeben 🔄',
-        text: 'Schaffst du ein Gebiet doch nicht, stellst du über „Abgeben" eine Anfrage. Erst wenn der Verwalter zustimmt, wird es wieder frei — du bleibst also nicht einfach hängen.',
-        target: '#detailPanel',
-        setup: () => _tourOpenDetail(),
-        teardown: () => _tourCloseDetail()
-      },
-      {
-        title: 'Gebiet übernehmen 🙋',
-        text: 'Umgekehrt: Bei einem Gebiet ohne Verteiler kannst du dich selbst melden. Nach Freigabe durch den Verwalter gehört es dir.',
-        target: null
-      },
-      {
         title: 'Status melden',
-        text: 'Am schnellsten über „Status" im Kreismenü: ⚪ Nicht zugestellt, 🟠 Zugestellt, ✅ Verteilt. Der aktuelle Stand ist grün markiert. Beendest du den Verteilmodus mit „Fertig", passiert das automatisch.',
+        text: 'Am schnellsten über „Status" im Kreismenü: ⚪ Nicht zugestellt, 🟠 Zugestellt, ✅ Verteilt. Der aktuelle Stand ist grün markiert. Melde zeitnah — alle anderen sehen daran, wie weit die Kampagne ist.',
         target: null,
         setup: () => _tourOpenRadialStatus(),
         boostSel: '#radialMenu',
         teardown: () => closeRadialMenu()
       },
       {
-        title: 'Hinweise & Kontakt',
-        text: 'In den Details kannst du Hinweise zum Gebiet hinterlassen — etwa bissige Hunde oder unzugängliche Häuser. Darunter stehen die Kontakte mit 📞 und 💬 zum Direktanruf.',
-        target: '#detailPanel',
-        setup: () => _tourOpenDetail(),
-        teardown: () => _tourCloseDetail()
-      },
-      {
-        title: 'Karte für unterwegs 📄',
-        text: 'Über „PDF" 📄 bekommst du eine Gebietskarte zum Ausdrucken oder Speichern — praktisch, falls unterwegs das Netz wegbricht.',
+        title: 'Zu wenig Flyer? 📦',
+        text: 'Über „Auflage anfragen" 📦 im Kreismenü beantragst du eine andere Stückzahl. Du gibst die neue Zahl und einen kurzen Grund an — dein Verwalter bekommt sofort eine Nachricht.',
         target: null,
         setup: () => _tourOpenRadial(),
         boostSel: '#radialMenu',
         teardown: () => closeRadialMenu()
       },
       {
+        title: 'Gebiet abgeben 🔄',
+        text: 'Schaffst du ein Gebiet doch nicht, stellst du über „Abgeben" eine Anfrage. Erst wenn der Verwalter zustimmt, wird es wieder frei — du bleibst also nicht einfach hängen.',
+        target: null,
+        setup: () => _tourOpenRadial(),
+        boostSel: '#radialMenu',
+        teardown: () => closeRadialMenu()
+      },
+      {
+        title: 'Gebiet übernehmen 🙋',
+        text: 'Umgekehrt: Bei einem Gebiet ohne Verteiler kannst du dich selbst melden. Der Filter „⚠️ Ohne Verteiler" zeigt dir alle freien auf einen Blick. Nach Freigabe durch den Verwalter gehört es dir.',
+        target: null
+      },
+      {
+        title: 'Hinweise & Kontakt',
+        text: 'Über „Details" ℹ️ hinterlässt du Hinweise zum Gebiet — etwa bissige Hunde oder verschlossene Hauseingänge. Darunter stehen deine Ansprechpartner mit 📞 und 💬 zum Direktanruf.',
+        target: '#detailPanel',
+        setup: () => _tourOpenDetail(),
+        teardown: () => _tourCloseDetail()
+      },
+      {
+        title: 'Zusatz: mit GPS laufen 🚶',
+        text: 'Wer mag, kann statt mit dem Ausdruck auch mit dem Handy laufen. „Verteilen starten" in den Details zeichnet deinen Weg auf, damit du siehst, welche Straßen du schon hattest. Rein optional — der Ausdruck reicht völlig.',
+        target: '#detailPanel',
+        setup: () => _tourOpenDetail(),
+        teardown: () => _tourCloseDetail()
+      },
+      {
+        title: 'Unterwegs im Verteilmodus',
+        text: 'Eine Vollbildkarte zeigt deine Position und den zurückgelegten Weg, oben läuft die Zeit mit. Verlässt du dein Gebiet, warnt dich die App. 📍 zentriert auf dich, ⏸ pausiert, „✓ Fertig" beendet und setzt das Gebiet automatisch auf „Verteilt".',
+        target: null
+      },
+      {
         title: 'Fertig! ✓',
-        text: 'Der ganze Ablauf: Gebiet antippen → „Verteilen starten" → laufen → „✓ Fertig". Alles andere — Stückzahl, Abgabe, Hinweise — läuft über die Details. Danke für deinen Einsatz!',
+        text: 'Der normale Ablauf: Gebiet antippen → PDF holen → ausdrucken → laufen → Status auf „Verteilt" setzen. Alles Weitere — Auflage, Abgabe, Hinweise — läuft über das Kreismenü. Danke für deinen Einsatz!',
         target: null
       }
     ]
@@ -12039,9 +12026,9 @@ const appTours = {
       },
       {
         title: 'Gebiete ohne Verteiler',
-        text: 'Das 🆘-Symbol springt direkt zu Gebieten, die noch keinen Verteiler haben. Die Zahl im Badge zeigt, wie viele es sind.',
-        target: '#missingVerteilerBtn',
-        skipIf: () => document.getElementById('missingVerteilerBtn')?.style.display === 'none'
+        text: 'Über den Filter „⚠️ Ohne Verteiler" siehst du alle Gebiete, die noch niemandem zugewiesen sind. Auf der Karte sind sie rot — du erkennst sie also auch ohne Filter sofort.',
+        target: '#gebietFilter',
+        mobileTarget: '#mobFilterRow'
       },
       {
         title: 'Anfragen bearbeiten 🔔',

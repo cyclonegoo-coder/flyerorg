@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flyerorg-v353';
+const CACHE_NAME = 'flyerorg-v355';
 const OFFLINE_URL = 'offline.html';
 
 // Bei Installation: Offline-Seite cachen
