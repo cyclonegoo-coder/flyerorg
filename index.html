@@ -671,11 +671,9 @@ textarea{min-height:68px}
     <button class="tour-fab" id="tourFab" onclick="openTourModal()">🧭 Tour planen</button>
     <div class="map-legend" id="mapLegend">
       <div id="legendFlyer">
-        <div class="leg-title">Verteiler-Status</div>
+        <div class="leg-title">Gebiets-Status</div>
         <div class="leg-row"><div class="leg-dot" style="background:#ff3b30"></div>Verteiler fehlt</div>
-        <div class="leg-row"><div class="leg-dot" style="background:#cfd8dc;border:2px solid #546e7a"></div>Zugewiesen</div>
-        <div class="leg-title" style="margin-top:6px">Verteil-Status</div>
-        <div class="leg-row"><div class="leg-dot" style="background:#aeaeb2"></div>Nicht zugestellt</div>
+        <div class="leg-row"><div class="leg-dot" style="background:#cfd8dc;border:2px solid #546e7a"></div>Nicht zugestellt</div>
         <div class="leg-row"><div class="leg-dot" style="background:#ff9500"></div>Zugestellt</div>
         <div class="leg-row"><div class="leg-dot" style="background:#42a5f5"></div>Verteilt</div>
       </div>
@@ -914,7 +912,7 @@ textarea{min-height:68px}
     </div>
   </div>
 </div>
-<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v355 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
+<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:rgba(0,0,0,.3);z-index:400">v356 · <a href="#" onclick="showImpTab('imp');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Impressum</a> · <a href="#" onclick="showImpTab('ds');document.getElementById('impressumModalOv').classList.add('open');return false" style="color:inherit;text-decoration:underline;pointer-events:auto">Datenschutz</a></div>
 
 <!-- IMPRESSUM MODAL -->
 <div class="modal-ov" id="impressumModalOv" onclick="if(event.target===this&&this._mdOnOverlay)this.classList.remove('open')">
@@ -7202,7 +7200,7 @@ function gfAktiv(){return gfWho!=='alle'||gfStand!=='alle';}
 // Kurzfassung des aktiven Filters für den Mobil-Knopf
 function gfLabel(){
   if(!gfAktiv()) return 'Alle Gebiete';
-  const w={meine:'👤 Meine',zugewiesen:'👥 Zugewiesen',frei:'⚠️ Ohne Verteiler'}[gfWho];
+  const w={meine:'👤 Meine',zugewiesen:'👥 Zugewiesen',frei:'⚠️ Verteiler fehlt'}[gfWho];
   const s={offen:'Nicht zugestellt',zugeteilt:'Zugestellt',fertig:'Verteilt'}[gfStand];
   return [w,s].filter(Boolean).join(' · ');
 }
@@ -7217,7 +7215,7 @@ function gfMatch(g){
 // Filterleiste rendern: Desktop immer zweireihig in der Sidebar,
 // mobil je nach Rolle Chip-Reihe (Verteiler) oder Knopf + Blatt (Verwalter)
 function renderGebietFilter(cWho,cStand){
-  const whoDefs=[['alle','Alle'],['meine','👤 Meine'],['zugewiesen','👥 Zugewiesen'],['frei','⚠️ Ohne Verteiler']];
+  const whoDefs=[['alle','Alle'],['meine','👤 Meine'],['zugewiesen','👥 Zugewiesen'],['frei','⚠️ Verteiler fehlt']];
   const standDefs=[['alle','Alle'],['offen','Nicht zugestellt'],['zugeteilt','Zugestellt'],['fertig','Verteilt']];
   const btn=(grp,k,l,cnt,act)=>
     `<button class="g-filter-btn${act?' active':''}${k==='meine'?' g-filter-mine':''}" `+
@@ -11843,7 +11841,7 @@ const appTours = {
       },
       {
         title: 'Die Karte',
-        text: 'Hier spielt sich das Meiste ab. Gebiete erscheinen als farbige Flächen: Rot = Verteiler fehlt, Grau = nicht zugestellt, Orange = offen, Grün = verteilt.',
+        text: 'Hier spielt sich das Meiste ab. Gebiete erscheinen als farbige Flächen: Rot = Verteiler fehlt, Hellgrau = noch nicht zugestellt, Orange = zugestellt, Blau = verteilt.',
         target: '#map'
       },
       {
@@ -11933,7 +11931,7 @@ const appTours = {
       },
       {
         title: 'Gebiet übernehmen 🙋',
-        text: 'Umgekehrt: Bei einem Gebiet ohne Verteiler kannst du dich selbst melden. Der Filter „⚠️ Ohne Verteiler" zeigt dir alle freien auf einen Blick. Nach Freigabe durch den Verwalter gehört es dir.',
+        text: 'Umgekehrt: Bei einem Gebiet ohne Verteiler kannst du dich selbst melden. Der Filter „⚠️ Verteiler fehlt" zeigt dir alle freien auf einen Blick. Nach Freigabe durch den Verwalter gehört es dir.',
         target: null
       },
       {
@@ -12026,7 +12024,7 @@ const appTours = {
       },
       {
         title: 'Gebiete ohne Verteiler',
-        text: 'Über den Filter „⚠️ Ohne Verteiler" siehst du alle Gebiete, die noch niemandem zugewiesen sind. Auf der Karte sind sie rot — du erkennst sie also auch ohne Filter sofort.',
+        text: 'Über den Filter „⚠️ Verteiler fehlt" siehst du alle Gebiete, die noch niemandem zugewiesen sind. Auf der Karte sind sie rot — du erkennst sie also auch ohne Filter sofort.',
         target: '#gebietFilter',
         mobileTarget: '#mobFilterRow'
       },
@@ -12077,7 +12075,7 @@ const appTours = {
       },
       {
         title: 'Standorte auf der Karte',
-        text: 'Jede Nadel ist ein Plakatstandort. Grün = hängt, Grau = abgehängt, Rot = zerstört, Blau = ersetzt. Antippen öffnet die Details.',
+        text: 'Jede Nadel ist ein Plakatstandort. Orange = aufzuhängen, Blau = hängt, Violett = abgehängt, Rot = zerstört. Antippen öffnet die Details.',
         target: '#map'
       },
       {
